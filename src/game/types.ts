@@ -232,6 +232,7 @@ export interface RoundRecord {
 export interface PlayerSave {
   uid: string;
   displayName: string;
+  displayNameChangedAt?: number;
   serverId: string;
   gems: number;
   coins: number;
@@ -300,4 +301,4 @@ export interface BattleSnapshot {
   };
 }
 
-export type AppScreen = 'title' | 'modes' | 'summon' | 'units' | 'index' | 'servers' | 'battle';
+export type AppScreen = 'title' | 'modes' | 'summon' | 'units' | 'index' | 'servers' | 'settings' | 'battle';

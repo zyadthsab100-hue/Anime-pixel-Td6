@@ -9,6 +9,7 @@ import {
   Maximize2,
   Minimize2,
   Server,
+  Settings,
   Smartphone,
   Sparkles,
   Swords,
@@ -21,6 +22,7 @@ import { InstallGate } from './components/InstallGate';
 import { ModesView } from './components/ModesView';
 import { PlayStoreModal } from './components/PlayStoreModal';
 import { ServersView } from './components/ServersView';
+import { SettingsView } from './components/SettingsView';
 import { SummonView } from './components/SummonView';
 import { TitleScreen } from './components/TitleScreen';
 import { UnitsView } from './components/UnitsView';
@@ -48,6 +50,7 @@ import {
   createInitialPlayerSave,
   formatCountdownMs,
   getLevelUpCost,
+  getNameChangeCooldownRemaining,
   getStarAscensionCost,
   rollSingleSummon,
   rollTrait,
@@ -78,6 +81,8 @@ function loadLocalSave(): PlayerSave {
       if (parsed && parsed.ownedUnits && Array.isArray(parsed.teamUnitIds)) {
         return {
           ...parsed,
+          displayNameChangedAt:
+            Number.isFinite(parsed.displayNameChangedAt) ? parsed.displayNameChangedAt : 0,
           totalRounds: typeof parsed.totalRounds === 'number' ? parsed.totalRounds : 0,
         };
       }
@@ -151,6 +156,8 @@ function mergePlayerSaves(
   const isSameUser = local.uid === uid;
   const isGuestUpgrade = local.uid.startsWith('guest_');
   const localNewer = (local.updatedAt || 0) > (cloud.updatedAt || 0);
+  const localNameNewer =
+    (local.displayNameChangedAt ?? 0) > (cloud.displayNameChangedAt ?? 0);
 
   if (!isSameUser && !isGuestUpgrade) {
     return { merged: cloud, shouldPushCloud: false };
@@ -176,7 +183,9 @@ function mergePlayerSaves(
 
   const merged: PlayerSave = {
     uid,
-    displayName: (cloud.displayName || fallbackName || local.displayName || 'لاعب').slice(0, 40),
+    displayName:
+      (localNameNewer ? local.displayName : cloud.displayName || fallbackName || local.displayName || 'لاعب').slice(0, 40),
+    displayNameChangedAt: Math.max(local.displayNameChangedAt ?? 0, cloud.displayNameChangedAt ?? 0),
     serverId: pickNewer ? local.serverId : cloud.serverId,
     gems: pickNewer ? Math.max(local.gems, cloud.gems) : cloud.gems,
     coins: pickNewer ? Math.max(local.coins, cloud.coins) : cloud.coins,
@@ -195,7 +204,7 @@ function mergePlayerSaves(
 
   return {
     merged,
-    shouldPushCloud: Boolean(localNewer || hadExtraLocalUnit || hadHigherProgress),
+    shouldPushCloud: Boolean(localNewer || localNameNewer || hadExtraLocalUnit || hadHigherProgress),
   };
 }
 
@@ -804,17 +813,31 @@ export default function App() {
   };
 
   const handleChangeDisplayName = (name: string) => {
+    const trimmedName = name.trim().slice(0, 32);
+    if (!trimmedName || trimmedName === save.displayName) return;
+    if (getNameChangeCooldownRemaining(save.displayNameChangedAt ?? 0) > 0) {
+      showToast(t('يمكنك تغيير اسمك مرة واحدة كل 7 أيام.'));
+      return;
+    }
+
+    const changedAt = Date.now();
     setSave((prev) => {
-      const next = { ...prev, displayName: name, updatedAt: Date.now() };
+      if (getNameChangeCooldownRemaining(prev.displayNameChangedAt ?? 0) > 0) return prev;
+      const next = {
+        ...prev,
+        displayName: trimmedName,
+        displayNameChangedAt: changedAt,
+        updatedAt: changedAt,
+      };
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         wsRef.current.send(
-          JSON.stringify({ type: 'server:join', serverId: next.serverId, displayName: name })
+          JSON.stringify({ type: 'server:join', serverId: next.serverId, displayName: trimmedName })
         );
       }
       syncLeaderboard(next, activeMode, true);
       return next;
     });
-    showToast(t(`تم تحديث الاسم إلى ${name}`));
+    showToast(t(`تم تحديث الاسم إلى ${trimmedName}`));
   };
 
   const handleSendMessage = (text: string) => {
@@ -943,13 +966,14 @@ export default function App() {
     { id: 'units', label: t('الترقيات'), icon: <Zap className="w-4 h-4" /> },
     { id: 'index', label: t('الدليل'), icon: <BookOpen className="w-4 h-4" /> },
     { id: 'servers', label: t('السيرفرات'), icon: <Server className="w-4 h-4" /> },
+    { id: 'settings', label: t('الإعدادات'), icon: <Settings className="w-4 h-4" /> },
   ];
 
   return (
     <div className="min-h-screen bg-[#0b1020] text-[#f1f5f9] flex flex-col">
       {/* Clean Single-Row Top Bar */}
       <header className="sticky top-0 z-30 bg-[#10182d] border-b-2 border-[#2c3b62]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-screen-2xl mx-auto w-full px-4 sm:px-6 min-h-16 py-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setScreen('title')}
@@ -958,7 +982,7 @@ export default function App() {
             {t('أنمي بيكسل')} <span className="text-[#f5b935]">TD</span>
           </button>
 
-          <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
+          <nav className="order-3 w-full xl:order-none xl:w-auto flex flex-wrap items-center justify-center xl:justify-start gap-1 sm:gap-2">
             {navItems.map((item) => {
               const active = screen === item.id;
               return (
@@ -1070,7 +1094,7 @@ export default function App() {
       </div>
 
       {/* Main Content Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 max-w-screen-2xl w-full mx-auto px-4 sm:px-6 py-6">
         {screen === 'modes' && (
           <ModesView
             onSelectMode={(modeId) => {
@@ -1123,9 +1147,7 @@ export default function App() {
             servers={servers}
             activeServerId={save.serverId}
             wsConnected={wsConnected}
-            displayName={save.displayName}
             currentUid={save.uid}
-            onChangeDisplayName={handleChangeDisplayName}
             onJoinServer={handleJoinServer}
             messages={messages}
             onSendMessage={handleSendMessage}
@@ -1137,6 +1159,14 @@ export default function App() {
             authEmail={authEmail}
             cloudSyncState={cloudSyncState}
             onSignIn={handleSignIn}
+          />
+        )}
+
+        {screen === 'settings' && (
+          <SettingsView
+            displayName={save.displayName}
+            displayNameChangedAt={save.displayNameChangedAt ?? 0}
+            onChangeDisplayName={handleChangeDisplayName}
           />
         )}
       </main>

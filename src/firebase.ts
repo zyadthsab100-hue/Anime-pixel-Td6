@@ -152,10 +152,15 @@ export async function loadPlayerFromCloud(uid: string): Promise<PlayerSave | nul
     const snap = await getDoc(doc(db, 'players', uid));
     if (!snap.exists()) return null;
     const data = snap.data();
+    const displayNameChangedAt = Number(data.displayNameChangedAt ?? 0);
     if (data.createdAt) playerCreatedAtCache.set(uid, data.createdAt);
     return {
       uid: String(data.uid || uid),
       displayName: String(data.displayName || 'لاعب').slice(0, 40),
+      displayNameChangedAt:
+        Number.isFinite(displayNameChangedAt) && displayNameChangedAt >= 0
+          ? displayNameChangedAt
+          : 0,
       serverId: String(data.serverId || 'me').slice(0, 32),
       gems: Number(data.gems ?? 0),
       coins: Number(data.coins ?? 0),
@@ -190,6 +195,7 @@ export async function savePlayerToCloud(save: PlayerSave, modeId: GameModeId = '
   const payload = {
     uid: save.uid,
     displayName: cleanDisplayName,
+    displayNameChangedAt: Math.max(0, Math.floor(save.displayNameChangedAt ?? 0)),
     serverId: cleanServerId,
     gems: Math.max(0, Math.min(99999999, Math.round(save.gems))),
     coins: Math.max(0, Math.min(999999999, Math.round(save.coins))),

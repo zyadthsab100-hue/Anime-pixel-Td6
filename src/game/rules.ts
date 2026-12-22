@@ -8,6 +8,12 @@ export const PITY_MYTHIC_THRESHOLD = 100;
 export const MAX_TEAM_SIZE = 6;
 export const MAX_UNIT_LEVEL = 50;
 export const MAX_UNIT_STARS = 5;
+export const NAME_CHANGE_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function getNameChangeCooldownRemaining(lastChangedAt: number, now = Date.now()): number {
+  if (!Number.isFinite(lastChangedAt) || lastChangedAt <= 0) return 0;
+  return Math.max(0, lastChangedAt + NAME_CHANGE_COOLDOWN_MS - now);
+}
 
 const BANNER_NAMES_AR = [
   'بانر صعود السايان',
@@ -233,6 +239,7 @@ export function createInitialPlayerSave(uid: string, displayName: string, server
   return {
     uid,
     displayName,
+    displayNameChangedAt: 0,
     serverId,
     gems: 1600, // Generous start so players can immediately experience x10 + x1 summons!
     coins: 1200,

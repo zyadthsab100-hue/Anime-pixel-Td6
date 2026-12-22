@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BANNER_WINDOW_MS,
+  NAME_CHANGE_COOLDOWN_MS,
   PITY_MYTHIC_THRESHOLD,
   calculateDamageAfterArmor,
   computeBannerForTimestamp,
   createInitialPlayerSave,
   formatCountdownMs,
+  getNameChangeCooldownRemaining,
   getTransformationChain,
   getUnitEffectiveStats,
   rollSingleSummon,
@@ -117,4 +119,18 @@ test('armor reduces damage safely without going below minimum floor', () => {
   const save = createInitialPlayerSave('u1', 'PlayerOne', 'me');
   assert.equal(save.teamUnitIds.length, 3);
   assert.ok(save.gems >= 1000);
+  assert.equal(save.displayNameChangedAt, 0);
+});
+
+test('player name changes have a seven-day cooldown with an inclusive expiry boundary', () => {
+  const changedAt = 1_700_000_000_000;
+
+  assert.equal(getNameChangeCooldownRemaining(0, changedAt), 0);
+  assert.equal(getNameChangeCooldownRemaining(changedAt, changedAt), NAME_CHANGE_COOLDOWN_MS);
+  assert.equal(
+    getNameChangeCooldownRemaining(changedAt, changedAt + NAME_CHANGE_COOLDOWN_MS - 1),
+    1
+  );
+  assert.equal(getNameChangeCooldownRemaining(changedAt, changedAt + NAME_CHANGE_COOLDOWN_MS), 0);
+  assert.equal(getNameChangeCooldownRemaining(Number.NaN, changedAt), 0);
 });

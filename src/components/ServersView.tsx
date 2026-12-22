@@ -22,9 +22,7 @@ interface ServersViewProps {
   servers: ServerChannel[];
   activeServerId: string;
   wsConnected: boolean;
-  displayName: string;
   currentUid: string;
-  onChangeDisplayName: (name: string) => void;
   onJoinServer: (serverId: string) => void;
   messages: ChatMessage[];
   onSendMessage: (text: string) => void;
@@ -53,9 +51,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
   servers,
   activeServerId,
   wsConnected,
-  displayName,
   currentUid,
-  onChangeDisplayName,
   onJoinServer,
   messages,
   onSendMessage,
@@ -70,7 +66,6 @@ export const ServersView: React.FC<ServersViewProps> = ({
 }) => {
   const { t } = useLanguage();
   const [chatInput, setChatInput] = useState('');
-  const [nameDraft, setNameDraft] = useState(displayName);
   const [sortBy, setSortBy] = useState<LeaderboardSort>('powerScore');
   const [modeFilter, setModeFilter] = useState<GameModeId | 'all'>('all');
   const [scope, setScope] = useState<LeaderboardScope>('global');
@@ -121,13 +116,6 @@ export const ServersView: React.FC<ServersViewProps> = ({
     if (!trimmed) return;
     onSendMessage(trimmed);
     setChatInput('');
-  };
-
-  const handleSaveName = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = nameDraft.trim().slice(0, 32);
-    if (!trimmed) return;
-    onChangeDisplayName(trimmed);
   };
 
   return (
@@ -435,22 +423,6 @@ export const ServersView: React.FC<ServersViewProps> = ({
               <Globe className="w-4 h-4 text-[#38bdf8]" />
               <span>{t('دردشة السيرفر')}</span>
             </h3>
-            <form onSubmit={handleSaveName} className="flex items-center gap-1.5">
-              <input
-                type="text"
-                aria-label={t('اسم اللاعب')}
-                value={nameDraft}
-                maxLength={32}
-                onChange={(e) => setNameDraft(e.target.value)}
-                className="bg-[#0b1020] border border-[#2c3b62] text-white text-xs px-2.5 py-1.5 w-24 sm:w-28"
-              />
-              <button
-                type="submit"
-                className="bg-[#1e2c52] border border-[#38bdf8] text-[#38bdf8] text-xs font-bold px-2.5 py-1.5 cursor-pointer"
-              >
-                {t('حفظ')}
-              </button>
-            </form>
           </div>
 
           <div className="flex-1 overflow-y-auto py-3 space-y-2.5 pr-1">
