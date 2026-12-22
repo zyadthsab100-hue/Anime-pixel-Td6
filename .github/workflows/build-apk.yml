@@ -45,15 +45,6 @@ jobs:
           if [ -f "$MANIFEST" ] && ! grep -q "screenOrientation" "$MANIFEST"; then
             sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' "$MANIFEST"
           fi
-          if [ -f "public/pwa-512x512.png" ]; then
-            for dir in android/app/src/main/res/mipmap-*; do
-              if [ -d "$dir" ]; then
-                cp public/pwa-512x512.png "$dir/ic_launcher.png"
-                cp public/pwa-512x512.png "$dir/ic_launcher_round.png"
-                cp public/pwa-512x512.png "$dir/ic_launcher_foreground.png"
-              fi
-            done
-          fi
 
       - name: Build debug APK
         working-directory: android
