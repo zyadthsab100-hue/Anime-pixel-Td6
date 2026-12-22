@@ -1,0 +1,6 @@
+{
+  "name": "أنمي بيكسل تاور ديفنس — Anime Pixel TD",
+  "description": "لعبة دفاع عن الأبراج بنمط 2D بيكسل للأنمي مع استدعاء شخصيات يتجدد كل 5 دقائق، تحولات مستقلة لكل شخصية عبر أشهر الأنميات والأركات، نظام ترقيات متطور، وبوسات متنوعة وسيرفرات لاعبين مباشرة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

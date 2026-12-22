@@ -1,0 +1,11 @@
+{
+  "appId": "com.animepixel.td",
+  "appName": "Anime Pixel TD",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

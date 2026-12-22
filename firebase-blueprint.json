@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Private persistent player inventory, currency, team loadout, and upgrade progression.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "serverId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gems": { "type": "number" },
+        "coins": { "type": "number" },
+        "rerolls": { "type": "number" },
+        "soulShards": { "type": "number" },
+        "pityCount": { "type": "number" },
+        "totalSummons": { "type": "number" },
+        "totalWins": { "type": "number" },
+        "totalRounds": { "type": "number" },
+        "bestWave": { "type": "number" },
+        "teamUnitIds": { "type": "array", "description": "Up to 6 equipped unit IDs" },
+        "ownedUnits": { "type": "object", "description": "Map of unitId -> upgrade stats" },
+        "createdAt": { "type": "object", "format": "timestamp" },
+        "updatedAt": { "type": "object", "format": "timestamp" }
+      },
+      "required": ["uid", "displayName", "serverId", "gems", "coins", "rerolls", "soulShards", "pityCount", "totalSummons", "totalWins", "bestWave", "teamUnitIds", "ownedUnits", "createdAt", "updatedAt"]
+    },
+    "RoundRecord": {
+      "title": "RoundRecord",
+      "description": "Immutable history record for a completed match played by the user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "modeId": { "type": "string", "enum": ["story", "raid", "infinite", "nightmare"] },
+        "waveReached": { "type": "number" },
+        "victory": { "type": "boolean" },
+        "gemsEarned": { "type": "number" },
+        "coinsEarned": { "type": "number" },
+        "shardsEarned": { "type": "number" },
+        "rerollsEarned": { "type": "number" },
+        "kills": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "playedAt": { "type": "number" },
+        "createdAt": { "type": "object", "format": "timestamp" }
+      },
+      "required": ["id", "uid", "modeId", "waveReached", "victory", "gemsEarned", "coinsEarned", "shardsEarned", "rerollsEarned", "kills", "durationSec", "playedAt", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII leaderboard score entry for global server rankings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "serverId": { "type": "string", "minLength": 1, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "modeId": { "type": "string", "enum": ["story", "raid", "infinite", "nightmare"] },
+        "bestWave": { "type": "number" },
+        "totalWins": { "type": "number" },
+        "totalRounds": { "type": "number" },
+        "ownedCount": { "type": "number" },
+        "powerScore": { "type": "number" },
+        "leadUnitId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "object", "format": "timestamp" },
+        "updatedAt": { "type": "object", "format": "timestamp" }
+      },
+      "required": ["uid", "displayName", "serverId", "modeId", "bestWave", "totalWins", "powerScore", "leadUnitId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerSave" },
+      "description": "Owner-only private player profile, currency, unit inventory, and upgrades."
+    },
+    "/players/{userId}/rounds/{roundId}": {
+      "schema": { "$ref": "#/entities/RoundRecord" },
+      "description": "Owner-only immutable match history of every played round."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII global leaderboard entries keyed by player UID."
+    }
+  }
+}
