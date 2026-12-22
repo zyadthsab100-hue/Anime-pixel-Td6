@@ -1,11 +1,14 @@
-import React, { useEffect } from 'react';
-import { Maximize2, Minimize2, Play, Smartphone, Sparkles, Swords } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Maximize2, Minimize2, Play, Sparkles, Swords } from 'lucide-react';
 import { PixelAvatar } from './PixelAvatar';
 
 interface TitleScreenProps {
   onStart: () => void;
   onOpenSummon: () => void;
-  onOpenPlayStore?: () => void;
+  onSignIn: () => Promise<unknown>;
+  authReady: boolean;
+  isSignedIn: boolean;
+  authEmail: string | null;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   onlineTotal: number;
@@ -16,15 +19,39 @@ interface TitleScreenProps {
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStart,
   onOpenSummon,
-  onOpenPlayStore,
+  onSignIn,
+  authReady,
+  isSignedIn,
+  authEmail,
   isFullscreen = false,
   onToggleFullscreen,
   onlineTotal,
   ownedCount,
   totalUnits,
 }) => {
+  const [signInPending, setSignInPending] = useState(false);
+  const [signInError, setSignInError] = useState(false);
+
+  const handleSignIn = async () => {
+    setSignInPending(true);
+    setSignInError(false);
+    try {
+      await onSignIn();
+    } catch {
+      setSignInError(true);
+    } finally {
+      setSignInPending(false);
+    }
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest('button, a, input, select, textarea, [contenteditable="true"]')
+      ) {
+        return;
+      }
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         onStart();
@@ -61,15 +88,30 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {onOpenPlayStore && (
+            {authReady ? isSignedIn ? (
+              <span
+                className="bg-[#0f2922]/90 border border-[#10b981]/70 text-[#6ee7b7] px-2.5 py-1.5 text-[11px] sm:text-xs font-bold whitespace-nowrap"
+                title={authEmail ? `تم تسجيل الدخول عبر ${authEmail}` : 'تم تسجيل الدخول عبر Google'}
+              >
+                Google · متصل
+              </span>
+            ) : (
               <button
                 type="button"
-                onClick={onOpenPlayStore}
-                className="anime-btn bg-[#131d36]/90 border border-[#3a4f80] text-slate-100 px-2.5 py-1.5 text-[11px] sm:text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                onClick={handleSignIn}
+                disabled={signInPending}
+                className="anime-btn bg-[#131d36]/90 border border-[#3a4f80] text-slate-100 px-2.5 py-1.5 text-[11px] sm:text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
               >
-                <Smartphone className="w-3.5 h-3.5 text-[#10b981]" />
-                <span>تثبيت على الهاتف</span>
+                <svg className="w-3.5 h-3.5" viewBox="0 0 48 48" aria-hidden="true">
+                  <path fill="#4285F4" d="M43.6 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.1c-.5 2.7-2 5-4.3 6.5l7 5.4c4.1-3.8 6.4-9.4 6.4-15.9Z" />
+                  <path fill="#34A853" d="M24 44c5.8 0 10.7-1.9 14.2-5.1l-7-5.4c-1.9 1.3-4.4 2.2-7.2 2.2-5.5 0-10.2-3.7-11.9-8.7l-7.2 5.6C8.5 39.5 15.7 44 24 44Z" />
+                  <path fill="#FBBC05" d="M12.1 27c-.4-1.2-.7-2.5-.7-3.9s.3-2.7.7-3.9l-7.2-5.6A20 20 0 0 0 3 23.1c0 3.2.8 6.3 2.2 9.5l6.9-5.6Z" />
+                  <path fill="#EA4335" d="M24 9.5c3.2 0 6 1.1 8.3 3.2l6.2-6.2C34.7 2.9 29.8 1 24 1 15.7 1 8.5 5.5 4.9 13.6l7.2 5.6c1.7-5 6.4-9.7 11.9-9.7Z" />
+                </svg>
+                <span>{signInPending ? 'جارٍ تسجيل الدخول...' : 'الدخول عبر Google'}</span>
               </button>
+            ) : (
+              <span className="text-[11px] text-slate-300">جارٍ تحميل الحساب...</span>
             )}
             {onToggleFullscreen && (
               <button
@@ -84,6 +126,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             )}
           </div>
         </div>
+        {signInError && (
+          <p role="alert" className="absolute top-12 right-4 left-4 text-center text-xs font-bold text-red-200">
+            تعذّر إكمال تسجيل الدخول حالياً
+          </p>
+        )}
 
         {/* Centerpiece Title Lockup in calm negative space */}
         <div className="flex flex-col items-center text-center my-auto pb-1 sm:pb-4">
