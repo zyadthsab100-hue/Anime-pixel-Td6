@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Cloud,
   Crown,
   Globe,
   History,
@@ -31,10 +30,6 @@ interface ServersViewProps {
   leaderboardLoading?: boolean;
   onRefreshLeaderboard: () => void;
   rounds: RoundRecord[];
-  isSignedIn: boolean;
-  authEmail?: string | null;
-  cloudSyncState?: 'idle' | 'local-only' | 'saving' | 'saved';
-  onSignIn: () => void;
 }
 
 type LeaderboardSort = 'powerScore' | 'bestWave' | 'totalWins';
@@ -62,10 +57,6 @@ export const ServersView: React.FC<ServersViewProps> = ({
   leaderboardLoading = false,
   onRefreshLeaderboard,
   rounds,
-  isSignedIn,
-  authEmail,
-  cloudSyncState = 'idle',
-  onSignIn,
 }) => {
   const [chatInput, setChatInput] = useState('');
   const [nameDraft, setNameDraft] = useState(displayName);
@@ -130,12 +121,12 @@ export const ServersView: React.FC<ServersViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Server Overview & Permanent Cloud Login Card */}
+      {/* Top Server Overview */}
       <div className="anime-frame p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-black text-white">سيرفرات اللاعبين ولوحة الصدارة</h2>
           <p className="text-sm text-slate-300 mt-1">
-            اتصال مباشر عبر WebSocket · لوحة صدارة عالمية شاملة · سجل جولات محفوظ في السحابة للأبد.
+            اتصال مباشر عبر WebSocket · لوحة صدارة عالمية · سجل جولات محفوظ محلياً على جهازك.
           </p>
         </div>
 
@@ -148,46 +139,11 @@ export const ServersView: React.FC<ServersViewProps> = ({
             <span>{wsConnected ? 'متصل بالسيرفر المباشر' : 'جاري إعادة الاتصال...'}</span>
           </div>
 
-          {isSignedIn ? (
-            <div className="text-xs font-bold text-emerald-300 bg-[#0d2420] border border-emerald-500/60 px-3 py-2 inline-flex items-center gap-2">
-              <Cloud className="w-4 h-4 shrink-0" />
-              <span>
-                {cloudSyncState === 'saving'
-                  ? 'جاري المزامنة...'
-                  : cloudSyncState === 'saved'
-                    ? 'حسابك محفوظ في السحابة'
-                    : 'الحفظ المحلي نشط'}
-                {authEmail ? ` · ${authEmail}` : ''}
-              </span>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onSignIn}
-              className="anime-btn bg-[#38bdf8] text-[#090d1a] font-black text-xs px-4 py-2 border-2 border-[#bae6fd] cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
-            >
-              <Cloud className="w-4 h-4" />
-              <span>سجّل مرة واحدة واحفظ للأبد</span>
-            </button>
-          )}
+          <div className="text-xs font-bold text-emerald-300 bg-[#0d2420] border border-emerald-500/60 px-3 py-2">
+            تقدمك محفوظ على هذا الجهاز فقط
+          </div>
         </div>
       </div>
-
-      {/* Clear permanent login explanation when guest */}
-      {!isSignedIn && (
-        <div className="bg-[#101c33] border border-[#38bdf8]/50 px-4 py-3 text-xs sm:text-sm text-sky-100 flex flex-wrap items-center justify-between gap-3">
-          <span>
-            سجّل من الشاشة الرئيسية بالبريد وكلمة المرور أو بحساب Google لمزامنة تقدمك بين أجهزتك.
-          </span>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="text-[#f5b935] font-black underline underline-offset-4 cursor-pointer whitespace-nowrap"
-          >
-            خيارات تسجيل الدخول
-          </button>
-        </div>
-      )}
 
       {/* 5 Regional Server Channels */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -524,9 +480,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
               <span>سجل الجولات المحفوظة</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              {isSignedIn && cloudSyncState === 'saved'
-                ? 'كل جولة تلعبها محفوظة تلقائياً في حسابك على السحابة.'
-                : 'الجولات محفوظة على هذا الجهاز — سجّل الدخول بحسابك لمزامنتها بين أجهزتك.'}
+              الجولات محفوظة محلياً على هذا الجهاز فقط.
             </p>
           </div>
 

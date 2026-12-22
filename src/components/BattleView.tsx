@@ -10,6 +10,7 @@ import {
   Play,
   RotateCcw,
   RotateCw,
+  Save,
   ShieldAlert,
   Trash2,
   Volume2,
@@ -29,6 +30,7 @@ interface BattleViewProps {
   save: PlayerSave;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  onSave: () => void;
   onExit: () => void;
   onFinishRun: (
     victory: boolean,
@@ -44,6 +46,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
   save,
   isFullscreen = false,
   onToggleFullscreen,
+  onSave,
   onExit,
   onFinishRun,
 }) => {
@@ -153,6 +156,19 @@ export const BattleView: React.FC<BattleViewProps> = ({
 
         {/* Right utility controls */}
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onSave();
+            }}
+            className="anime-btn bg-[#f5b935] text-[#090d1a] font-black text-xs px-2.5 py-1.5 border border-[#fef08a] cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+            title="حفظ التقدم على هذا الجهاز"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>حفظ</span>
+          </button>
           {snapshot && !snapshot.waveActive && snapshot.phase === 'playing' && (
             <button
               type="button"

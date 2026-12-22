@@ -1,13 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
-  CloudCheck,
   Coins,
   Gem,
-  LogIn,
-  LogOut,
   Maximize2,
   Minimize2,
+  Save,
   Server,
   Sparkles,
   Swords,
@@ -22,18 +20,7 @@ import { SummonView } from './components/SummonView';
 import { TitleScreen } from './components/TitleScreen';
 import { UnitsView } from './components/UnitsView';
 import { usePWAStatus } from './hooks/usePWAStatus';
-import {
-  auth,
-  fetchCloudLeaderboard,
-  loadPlayerFromCloud,
-  loadRoundsFromCloud,
-  savePlayerToCloud,
-  saveRoundToCloud,
-  signInWithEmail,
-  signInWithGoogle,
-  signOutGoogle,
-  subscribeAuth,
-} from './firebase';
+import { fetchCloudLeaderboard } from './firebase';
 import { UNIT_MAP, UNITS } from './game/roster';
 import {
   MAX_TEAM_SIZE,
@@ -57,7 +44,6 @@ import {
   ChatMessage,
   GameModeId,
   LeaderboardRecord,
-  OwnedUnit,
   PlayerSave,
   RoundRecord,
   ServerChannel,
@@ -100,6 +86,16 @@ function loadLocalSave(): PlayerSave {
   return createInitialPlayerSave(guestId, 'مستدعٍ جديد', 'me');
 }
 
+function persistLocalSave(save: PlayerSave): void {
+  const serialized = JSON.stringify(save);
+  localStorage.setItem(STORAGE_KEY, serialized);
+  try {
+    localStorage.setItem(STORAGE_BACKUP_KEY, serialized);
+  } catch (error) {
+    console.warn('Unable to update the local save backup:', error);
+  }
+}
+
 function loadLocalRounds(): RoundRecord[] {
   try {
     const raw = localStorage.getItem(ROUNDS_STORAGE_KEY);
@@ -118,6 +114,10 @@ function loadLocalRounds(): RoundRecord[] {
   return [];
 }
 
+function persistLocalRounds(rounds: RoundRecord[]): void {
+  localStorage.setItem(ROUNDS_STORAGE_KEY, JSON.stringify(rounds.slice(0, 100)));
+}
+
 function mergeRoundLists(a: RoundRecord[], b: RoundRecord[]): RoundRecord[] {
   const byId = new Map<string, RoundRecord>();
   for (const r of [...a, ...b]) {
@@ -128,86 +128,6 @@ function mergeRoundLists(a: RoundRecord[], b: RoundRecord[]): RoundRecord[] {
     }
   }
   return [...byId.values()].sort((x, y) => y.playedAt - x.playedAt).slice(0, 100);
-}
-
-function mergeOwnedUnits(
-  a: Record<string, OwnedUnit>,
-  b: Record<string, OwnedUnit>
-): Record<string, OwnedUnit> {
-  const merged: Record<string, OwnedUnit> = { ...a };
-  for (const [id, unit] of Object.entries(b)) {
-    const prev = merged[id];
-    if (!prev) {
-      merged[id] = unit;
-    } else {
-      merged[id] = {
-        ...prev,
-        level: Math.max(prev.level, unit.level),
-        stars: Math.max(prev.stars, unit.stars),
-        copies: Math.max(prev.copies, unit.copies),
-        traitId: unit.traitId || prev.traitId,
-        obtainedAt: Math.min(prev.obtainedAt || Date.now(), unit.obtainedAt || Date.now()),
-      };
-    }
-  }
-  return merged;
-}
-
-function mergePlayerSaves(
-  local: PlayerSave,
-  cloud: PlayerSave,
-  uid: string,
-  fallbackName?: string | null
-): { merged: PlayerSave; shouldPushCloud: boolean } {
-  const isSameUser = local.uid === uid;
-  const isGuestUpgrade = local.uid.startsWith('guest_');
-  const localNewer = (local.updatedAt || 0) > (cloud.updatedAt || 0);
-
-  if (!isSameUser && !isGuestUpgrade) {
-    return { merged: cloud, shouldPushCloud: false };
-  }
-
-  // Always preserve union of unlocked heroes and highest stats when merging guest or same-account offline play
-  const mergedUnits = mergeOwnedUnits(cloud.ownedUnits, local.ownedUnits);
-  const hadExtraLocalUnit = Object.keys(mergedUnits).length > Object.keys(cloud.ownedUnits).length;
-  const hadHigherProgress =
-    local.bestWave > cloud.bestWave ||
-    local.totalWins > cloud.totalWins ||
-    (local.totalRounds ?? 0) > (cloud.totalRounds ?? 0) ||
-    local.totalSummons > cloud.totalSummons;
-
-  if (!isSameUser && isGuestUpgrade && !hadExtraLocalUnit && !hadHigherProgress && local.totalSummons === 0 && (local.totalRounds ?? 0) === 0) {
-    // Untouched default guest save — just load the player's permanent cloud save
-    return { merged: cloud, shouldPushCloud: false };
-  }
-
-  const pickNewer = localNewer || hadHigherProgress;
-  const mergedTeam = (pickNewer ? local.teamUnitIds : cloud.teamUnitIds).filter((id) => mergedUnits[id]);
-  const finalTeam = mergedTeam.length > 0 ? mergedTeam.slice(0, MAX_TEAM_SIZE) : Object.keys(mergedUnits).slice(0, 3);
-
-  const merged: PlayerSave = {
-    uid,
-    displayName: (cloud.displayName || fallbackName || local.displayName || 'لاعب').slice(0, 40),
-    serverId: pickNewer ? local.serverId : cloud.serverId,
-    gems: pickNewer ? Math.max(local.gems, cloud.gems) : cloud.gems,
-    coins: pickNewer ? Math.max(local.coins, cloud.coins) : cloud.coins,
-    rerolls: pickNewer ? Math.max(local.rerolls, cloud.rerolls) : cloud.rerolls,
-    soulShards: pickNewer ? Math.max(local.soulShards, cloud.soulShards) : cloud.soulShards,
-    pityCount: pickNewer ? local.pityCount : cloud.pityCount,
-    totalSummons: Math.max(local.totalSummons, cloud.totalSummons),
-    totalWins: Math.max(local.totalWins, cloud.totalWins),
-    totalRounds: Math.max(local.totalRounds ?? 0, cloud.totalRounds ?? 0),
-    bestWave: Math.max(local.bestWave, cloud.bestWave),
-    teamUnitIds: finalTeam,
-    ownedUnits: mergedUnits,
-    createdAt: Math.min(local.createdAt || Date.now(), cloud.createdAt || Date.now()),
-    updatedAt: Math.max(local.updatedAt || 0, cloud.updatedAt || 0, Date.now()),
-  };
-
-  return {
-    merged,
-    shouldPushCloud: Boolean(localNewer || hadExtraLocalUnit || hadHigherProgress),
-  };
 }
 
 export default function App() {
@@ -230,10 +150,6 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardRecord[]>([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
-  const [isSignedIn, setIsSignedIn] = useState(false);
-  const [authEmail, setAuthEmail] = useState<string | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [cloudSyncState, setCloudSyncState] = useState<'idle' | 'local-only' | 'saving' | 'saved'>('idle');
   const [toast, setToast] = useState<string | null>(null);
 
   const pwa = usePWAStatus();
@@ -244,13 +160,23 @@ export default function App() {
   saveRef.current = save;
   const roundsRef = useRef<RoundRecord[]>(rounds);
   roundsRef.current = rounds;
-  const cloudFlushTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
   }, []);
+
+  const handleSaveOnDevice = useCallback(() => {
+    try {
+      persistLocalSave(saveRef.current);
+      persistLocalRounds(roundsRef.current);
+      showToast('تم حفظ تقدمك على هذا الجهاز');
+    } catch (error) {
+      console.error('Unable to save local player progress:', error);
+      showToast('تعذّر حفظ التقدم على الجهاز. تأكد من توفر مساحة تخزين.');
+    }
+  }, [showToast]);
 
   // Sync body state attribute for accessibility & testability
   useEffect(() => {
@@ -262,13 +188,7 @@ export default function App() {
   // Persist save locally on every update
   useEffect(() => {
     try {
-      const serialized = JSON.stringify(save);
-      localStorage.setItem(STORAGE_KEY, serialized);
-      try {
-        localStorage.setItem(STORAGE_BACKUP_KEY, serialized);
-      } catch (error) {
-        console.warn('Unable to update the local save backup:', error);
-      }
+      persistLocalSave(save);
     } catch (error) {
       console.error('Unable to persist the local player save:', error);
       showToast('تعذّر حفظ التقدم على الجهاز. تأكد من توفر مساحة تخزين.');
@@ -287,62 +207,11 @@ export default function App() {
   // Persist match history locally on every update
   useEffect(() => {
     try {
-      localStorage.setItem(ROUNDS_STORAGE_KEY, JSON.stringify(rounds.slice(0, 100)));
-    } catch {
-      // Ignore storage quota errors
+      persistLocalRounds(rounds);
+    } catch (error) {
+      console.warn('Unable to persist local match history:', error);
     }
   }, [rounds]);
-
-  // Immediate or debounced sync to Firestore + Server leaderboard
-  const syncLeaderboard = useCallback(
-    async (current: PlayerSave, modeId: GameModeId = 'story', immediate = false) => {
-      const powerScore = calculatePowerScore(current);
-      const leadUnitId = current.teamUnitIds[0] || 'goku_base';
-      const ownedCount = Object.keys(current.ownedUnits || {}).length;
-      const totalRounds = current.totalRounds ?? roundsRef.current.length;
-
-      fetch('/api/leaderboard', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          uid: current.uid,
-          displayName: current.displayName,
-          serverId: current.serverId,
-          modeId,
-          bestWave: current.bestWave,
-          totalWins: current.totalWins,
-          totalRounds,
-          ownedCount,
-          powerScore,
-          leadUnitId,
-        }),
-      }).catch(() => {});
-
-      const activeUser = auth.currentUser;
-      if (!activeUser || !activeUser.emailVerified || activeUser.uid !== current.uid) {
-        return;
-      }
-
-      const pushNow = () => {
-        setCloudSyncState('saving');
-        savePlayerToCloud({ ...current, totalRounds }, modeId)
-          .then(() => setCloudSyncState('saved'))
-          .catch(() => setCloudSyncState('idle'));
-      };
-
-      if (cloudFlushTimerRef.current) {
-        window.clearTimeout(cloudFlushTimerRef.current);
-        cloudFlushTimerRef.current = null;
-      }
-
-      if (immediate) {
-        pushNow();
-      } else {
-        cloudFlushTimerRef.current = window.setTimeout(pushNow, 900);
-      }
-    },
-    []
-  );
 
   // Fetch authoritative banner from server on boot
   const refreshBanner = useCallback(async () => {
@@ -380,99 +249,7 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [banner.endsAt, clockOffsetMs, refreshBanner]);
 
-  // Persistent Firebase Auth listener — restores forever without asking to sign in again
-  useEffect(() => {
-    const unsub = subscribeAuth(async (user) => {
-      if (user) {
-        setIsSignedIn(true);
-        setAuthEmail(user.email || user.displayName || 'مستخدم');
-        try {
-          const [cloudSave, cloudRounds] = await Promise.all([
-            loadPlayerFromCloud(user.uid).catch(() => null),
-            loadRoundsFromCloud(user.uid, 50).catch(() => [] as RoundRecord[]),
-          ]);
-
-          const localNow = saveRef.current;
-          const localRounds = roundsRef.current;
-          let finalSave: PlayerSave;
-          let shouldPush = false;
-
-          if (cloudSave) {
-            const result = mergePlayerSaves(localNow, cloudSave, user.uid, user.displayName);
-            finalSave = result.merged;
-            shouldPush = result.shouldPushCloud;
-          } else {
-            finalSave = {
-              ...localNow,
-              uid: user.uid,
-              displayName: (user.displayName || localNow.displayName || 'لاعب').slice(0, 40),
-              totalRounds: Math.max(localNow.totalRounds ?? 0, localRounds.length),
-              updatedAt: Date.now(),
-            };
-            shouldPush = true;
-          }
-
-          // Merge played rounds history permanently (preserving guest rounds played prior to login)
-          const cloudRoundIds = new Set(cloudRounds.map((r) => r.id));
-          const pendingUploadRounds = localRounds
-            .filter((r) => !cloudRoundIds.has(r.id) && (r.uid === user.uid || r.uid.startsWith('guest_')))
-            .slice(0, 15)
-            .map((r) => ({ ...r, uid: user.uid }));
-
-          const mergedRounds = mergeRoundLists(
-            cloudRounds,
-            localRounds.map((r) => (r.uid.startsWith('guest_') ? { ...r, uid: user.uid } : r))
-          );
-
-          finalSave = {
-            ...finalSave,
-            totalRounds: Math.max(finalSave.totalRounds ?? 0, mergedRounds.length),
-          };
-
-          setSave(finalSave);
-          setRounds(mergedRounds);
-
-          if (user.emailVerified) {
-            if (shouldPush || !cloudSave) {
-              setCloudSyncState('saving');
-              await savePlayerToCloud(finalSave, activeMode);
-              setCloudSyncState('saved');
-            } else {
-              setCloudSyncState('saved');
-              // Still ensure server leaderboard mirrors cloud profile
-              syncLeaderboard(finalSave, activeMode, false);
-            }
-
-            if (pendingUploadRounds.length > 0) {
-              Promise.allSettled(pendingUploadRounds.map((r) => saveRoundToCloud(user.uid, r))).catch(() => {});
-            }
-          } else {
-            setCloudSyncState('local-only');
-          }
-
-          showToast(
-            !user.emailVerified
-              ? 'تم تسجيل الدخول؛ تقدمك محفوظ على الجهاز. تحقّق من بريدك لتفعيل المزامنة السحابية.'
-              : mergedRounds.length > 0
-                ? `تم استعادة حسابك و${mergedRounds.length} جولة محفوظة تلقائياً`
-                : 'تم تسجيل دخولك الدائم وحفظ بياناتك في السحابة'
-          );
-        } catch {
-          // Non-fatal; local save stays active
-          setCloudSyncState('idle');
-        }
-      } else {
-        setIsSignedIn(false);
-        setAuthEmail(null);
-        setCloudSyncState('idle');
-      }
-      setAuthReady(true);
-    });
-    return unsub;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showToast]);
-
-  // Fetch merged permanent leaderboard (Firestore + Server + live self row)
+  // Fetch public leaderboard entries and include this device's current player locally.
   const refreshLeaderboard = useCallback(async () => {
     setLeaderboardLoading(true);
     const merged = new Map<string, LeaderboardRecord>();
@@ -527,7 +304,7 @@ export default function App() {
 
   useEffect(() => {
     if (screen === 'servers') refreshLeaderboard();
-  }, [screen, refreshLeaderboard, isSignedIn]);
+  }, [screen, refreshLeaderboard]);
 
   // Real-time WebSocket Server Connection
   useEffect(() => {
@@ -676,7 +453,6 @@ export default function App() {
           ownedUnits: nextOwned,
           updatedAt: Date.now(),
         };
-        syncLeaderboard(next, activeMode);
         return next;
       });
 
@@ -705,7 +481,6 @@ export default function App() {
         nextTeam = [...prev.teamUnitIds, unitId];
       }
       const next = { ...prev, teamUnitIds: nextTeam, updatedAt: Date.now() };
-      syncLeaderboard(next, activeMode);
       return next;
     });
   };
@@ -727,7 +502,6 @@ export default function App() {
         },
         updatedAt: Date.now(),
       };
-      syncLeaderboard(next, activeMode);
       return next;
     });
   };
@@ -756,7 +530,6 @@ export default function App() {
         updatedAt: Date.now(),
       };
       showToast(`تم رفع نجوم ${UNIT_MAP[unitId]?.nameAr || ''} إلى ★${owned.stars + 1}!`);
-      syncLeaderboard(next, activeMode);
       return next;
     });
   };
@@ -777,7 +550,6 @@ export default function App() {
         },
         updatedAt: Date.now(),
       };
-      syncLeaderboard(next, activeMode);
       return next;
     });
   };
@@ -810,7 +582,6 @@ export default function App() {
         },
         updatedAt: Date.now(),
       };
-      syncLeaderboard(next, activeMode, true);
       return next;
     });
   };
@@ -818,7 +589,6 @@ export default function App() {
   const handleJoinServer = (serverId: string) => {
     setSave((prev) => {
       const next = { ...prev, serverId, updatedAt: Date.now() };
-      syncLeaderboard(next, activeMode);
       return next;
     });
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -841,7 +611,6 @@ export default function App() {
           JSON.stringify({ type: 'server:join', serverId: next.serverId, displayName: name })
         );
       }
-      syncLeaderboard(next, activeMode, true);
       return next;
     });
     showToast(`تم تحديث الاسم إلى ${name}`);
@@ -897,21 +666,8 @@ export default function App() {
         bestWave: Math.max(prev.bestWave, waveReached),
         updatedAt: now,
       };
-      // Flush profile + leaderboard immediately, then store immutable round record forever
-      syncLeaderboard(next, modeId, true);
-      if (auth.currentUser && auth.currentUser.emailVerified && auth.currentUser.uid === next.uid) {
-        saveRoundToCloud(next.uid, roundRecord).catch(() => {});
-      }
       return next;
     });
-  };
-
-  const handleSignIn = async () => {
-    try {
-      await signInWithGoogle();
-    } catch {
-      showToast('تعذّر إكمال تسجيل الدخول حالياً');
-    }
   };
 
   if (screen === 'title') {
@@ -919,13 +675,7 @@ export default function App() {
       <TitleScreen
         onStart={() => setScreen('modes')}
         onOpenSummon={() => setScreen('summon')}
-        onSignIn={(email, password, createAccount) =>
-          signInWithEmail(email, password, createAccount)
-        }
-        onSignInWithGoogle={handleSignIn}
-        authReady={authReady}
-        isSignedIn={isSignedIn}
-        authEmail={authEmail}
+        onSave={handleSaveOnDevice}
         isFullscreen={pwa.isFullscreen}
         onToggleFullscreen={pwa.toggleFullscreen}
         onlineTotal={onlineTotal}
@@ -940,6 +690,7 @@ export default function App() {
       <BattleView
         modeId={activeMode}
         save={save}
+        onSave={handleSaveOnDevice}
         isFullscreen={pwa.isFullscreen}
         onToggleFullscreen={pwa.toggleFullscreen}
         onExit={() => setScreen('modes')}
@@ -1017,28 +768,15 @@ export default function App() {
             >
               {pwa.isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
-            {isSignedIn ? (
-              <button
-                type="button"
-                onClick={() => signOutGoogle()}
-                className="hidden md:inline-flex items-center gap-1 text-emerald-300 hover:text-white cursor-pointer whitespace-nowrap"
-                title={authEmail ? `محفوظ دائماً (${authEmail}) — اضغط للخروج` : 'خروج'}
-              >
-                <CloudCheck className="w-4 h-4" />
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
-            ) : (
-              authReady && (
-                <button
-                  type="button"
-                  onClick={handleSignIn}
-                  className="hidden md:inline-flex anime-btn bg-[#38bdf8] text-[#090d1a] px-3 py-1.5 font-black items-center gap-1 cursor-pointer whitespace-nowrap"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>دخول</span>
-                </button>
-              )
-            )}
+            <button
+              type="button"
+              onClick={handleSaveOnDevice}
+              className="anime-btn bg-[#f5b935] text-[#090d1a] px-2.5 py-1.5 font-black inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              title="حفظ التقدم على هذا الجهاز"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>حفظ</span>
+            </button>
           </div>
         </div>
       </header>
@@ -1046,7 +784,7 @@ export default function App() {
       {!pwa.isOnline && (
         <div className="bg-[#450a0a] border-b border-[#ef4444]/60 px-4 py-1.5 text-center text-xs font-bold text-[#fecaca] flex items-center justify-center gap-2">
           <WifiOff className="w-3.5 h-3.5" />
-          <span>لا يوجد اتصال بالإنترنت — اللعب مستمر محلياً وسيُحفظ تلقائياً عند العودة</span>
+          <span>لا يوجد اتصال بالإنترنت — تقدمك محفوظ على هذا الجهاز</span>
         </div>
       )}
 
@@ -1133,10 +871,6 @@ export default function App() {
             leaderboardLoading={leaderboardLoading}
             onRefreshLeaderboard={refreshLeaderboard}
             rounds={rounds}
-            isSignedIn={isSignedIn}
-            authEmail={authEmail}
-            cloudSyncState={cloudSyncState}
-            onSignIn={() => setScreen('title')}
           />
         )}
       </main>

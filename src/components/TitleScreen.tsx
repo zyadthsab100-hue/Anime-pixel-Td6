@@ -1,15 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { LogIn, Maximize2, Minimize2, Play, Sparkles, Swords, X } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { Maximize2, Minimize2, Play, Save, Sparkles, Swords } from 'lucide-react';
 import { PixelAvatar } from './PixelAvatar';
 
 interface TitleScreenProps {
   onStart: () => void;
   onOpenSummon: () => void;
-  onSignIn: (email: string, password: string, createAccount: boolean) => Promise<unknown>;
-  onSignInWithGoogle: () => Promise<unknown>;
-  authReady: boolean;
-  isSignedIn: boolean;
-  authEmail: string | null;
+  onSave: () => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   onlineTotal: number;
@@ -20,42 +16,13 @@ interface TitleScreenProps {
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStart,
   onOpenSummon,
-  onSignIn,
-  onSignInWithGoogle,
-  authReady,
-  isSignedIn,
-  authEmail,
+  onSave,
   isFullscreen = false,
   onToggleFullscreen,
   onlineTotal,
   ownedCount,
   totalUnits,
 }) => {
-  const [signInPending, setSignInPending] = useState(false);
-  const [signInError, setSignInError] = useState(false);
-  const [showSignIn, setShowSignIn] = useState(false);
-  const [createAccount, setCreateAccount] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-
-  const handleSignIn = async (signIn: () => Promise<unknown>) => {
-    setSignInPending(true);
-    setSignInError(false);
-    try {
-      await signIn();
-      setShowSignIn(false);
-    } catch {
-      setSignInError(true);
-    } finally {
-      setSignInPending(false);
-    }
-  };
-
-  const handleEmailSignIn = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void handleSignIn(() => onSignIn(email, password, createAccount));
-  };
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (
@@ -100,38 +67,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {authReady ? isSignedIn ? (
-              <span
-                className="bg-[#0f2922]/90 border border-[#10b981]/70 text-[#6ee7b7] px-2.5 py-1.5 text-[11px] sm:text-xs font-bold whitespace-nowrap"
-                title={authEmail ? `تم تسجيل الدخول عبر ${authEmail}` : 'تم تسجيل الدخول'}
-              >
-                حساب · متصل
-              </span>
-            ) : (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSignInError(false);
-                    setShowSignIn(true);
-                  }}
-                  className="anime-btn bg-[#131d36]/90 border border-[#3a4f80] text-slate-100 px-2.5 py-1.5 text-[11px] sm:text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>دخول بالبريد</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleSignIn(onSignInWithGoogle)}
-                  disabled={signInPending}
-                  className="anime-btn bg-[#131d36]/90 border border-[#3a4f80] text-slate-100 px-2.5 py-1.5 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
-                >
-                  Google
-                </button>
-              </div>
-            ) : (
-              <span className="text-[11px] text-slate-300">جارٍ تحميل الحساب...</span>
-            )}
+            <button
+              type="button"
+              onClick={onSave}
+              className="anime-btn bg-[#f5b935]/90 border border-[#fef08a] text-[#090d1a] px-2.5 py-1.5 text-[11px] sm:text-xs font-black inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              title="حفظ التقدم على هذا الجهاز"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>حفظ على الجهاز</span>
+            </button>
             {onToggleFullscreen && (
               <button
                 type="button"
@@ -145,85 +89,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             )}
           </div>
         </div>
-        {signInError && (
-          <p role="alert" className="absolute top-12 right-4 left-4 text-center text-xs font-bold text-red-200">
-            تعذّر إكمال تسجيل الدخول حالياً
-          </p>
-        )}
-
-        {showSignIn && (
-          <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#050914]/85 p-4">
-            <form
-              onSubmit={handleEmailSignIn}
-              className="relative w-full max-w-sm border-2 border-[#3a4f80] bg-[#10182d] p-5 text-right shadow-[0_8px_0_#070b17]"
-              dir="rtl"
-            >
-              <button
-                type="button"
-                onClick={() => setShowSignIn(false)}
-                className="absolute left-3 top-3 p-1 text-slate-300 hover:text-white"
-                aria-label="إغلاق"
-              >
-                <X className="h-5 w-5" />
-              </button>
-              <h2 className="mb-1 text-xl font-black text-white">
-                {createAccount ? 'إنشاء حساب' : 'تسجيل الدخول'}
-              </h2>
-              <p className="mb-4 text-xs text-slate-300">
-                {createAccount
-                  ? 'تسجيل مباشر دون متصفح. سيصلك رابط تحقق لتفعيل المزامنة السحابية.'
-                  : 'تسجيل مباشر بالبريد وكلمة المرور دون فتح المتصفح'}
-              </p>
-              <label className="mb-3 block text-xs font-bold text-slate-200">
-                البريد الإلكتروني
-                <input
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="mt-1 w-full border border-[#3a4f80] bg-[#080e1e] px-3 py-2 text-sm text-white outline-none focus:border-[#38bdf8]"
-                  dir="ltr"
-                />
-              </label>
-              <label className="mb-4 block text-xs font-bold text-slate-200">
-                كلمة المرور
-                <input
-                  type="password"
-                  autoComplete={createAccount ? 'new-password' : 'current-password'}
-                  minLength={6}
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="mt-1 w-full border border-[#3a4f80] bg-[#080e1e] px-3 py-2 text-sm text-white outline-none focus:border-[#38bdf8]"
-                  dir="ltr"
-                />
-              </label>
-              {signInError && (
-                <p role="alert" className="mb-3 text-xs font-bold text-red-200">
-                  تعذّر تسجيل الدخول. تحقق من البريد وكلمة المرور أو جرّب إنشاء حساب.
-                </p>
-              )}
-              <button
-                type="submit"
-                disabled={signInPending}
-                className="anime-btn w-full border border-[#fef08a] bg-[#f5b935] px-4 py-2 font-black text-[#090d1a] disabled:opacity-60"
-              >
-                {signInPending ? 'جارٍ المعالجة...' : createAccount ? 'إنشاء الحساب' : 'دخول'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCreateAccount((current) => !current);
-                  setSignInError(false);
-                }}
-                className="mt-3 w-full text-center text-xs font-bold text-[#7dd3fc] hover:text-white"
-              >
-                {createAccount ? 'لديك حساب؟ سجّل الدخول' : 'ليس لديك حساب؟ أنشئ حساباً'}
-              </button>
-            </form>
-          </div>
-        )}
 
         {/* Centerpiece Title Lockup in calm negative space */}
         <div className="flex flex-col items-center text-center my-auto pb-1 sm:pb-4">
