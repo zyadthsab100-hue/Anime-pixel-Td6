@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Download, Share } from 'lucide-react';
 import { PixelAvatar } from './PixelAvatar';
+import { LanguageToggle, useLanguage } from '../i18n';
 
 const FALLBACK_APP_URL = 'https://ais-pre-7a4he3vwhlae4b6jvsw4l5-332726414006.europe-west2.run.app';
 
@@ -34,6 +35,7 @@ export const InstallGate: React.FC<InstallGateProps> = ({
   totalUnits,
   onInstall,
 }) => {
+  const { t } = useLanguage();
   const [installing, setInstalling] = useState(false);
   const [justAccepted, setJustAccepted] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
@@ -81,16 +83,16 @@ export const InstallGate: React.FC<InstallGateProps> = ({
         window.location.href = getAndroidChromeIntentUrl(installUrl);
         return;
       }
-      setHint('اضغط قائمة المتصفح (⋮) ثم «تثبيت التطبيق»');
+      setHint(t('اضغط قائمة المتصفح (⋮) ثم «تثبيت التطبيق»'));
       return;
     }
 
     if (isIOS) {
-      setHint('اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»');
+      setHint(t('اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»'));
       return;
     }
 
-    setHint('اضغط قائمة المتصفح (⋮) ثم «تثبيت التطبيق»');
+    setHint(t('اضغط قائمة المتصفح (⋮) ثم «تثبيت التطبيق»'));
   };
 
   return (
@@ -101,19 +103,20 @@ export const InstallGate: React.FC<InstallGateProps> = ({
       {/* Key art pixel backdrop */}
       <img
         src="/src/assets/images/title_pixel_battle_1797855519829.jpg"
-        alt="أنمي بيكسل تاور ديفنس"
+        alt={t('أنمي بيكسل تاور ديفنس')}
         referrerPolicy="no-referrer"
         className="absolute inset-0 w-full h-full object-cover pixelated"
       />
       <div className="absolute inset-0 bg-[#070b17]/82" />
 
       <main className="relative z-10 w-full max-w-sm anime-frame-gold p-6 sm:p-7 space-y-5 text-center">
+        <div className="flex justify-end"><LanguageToggle /></div>
         <div>
           <h1 className="text-3xl font-black text-white">
-            أنمي بيكسل <span className="text-[#f5b935]">TD</span>
+            {t('أنمي بيكسل')} <span className="text-[#f5b935]">TD</span>
           </h1>
           <p className="text-xs font-bold text-slate-300 mt-1">
-            {totalUnits} شخصية وتحول مستقل
+            {totalUnits} {t('شخصية وتحول مستقل')}
           </p>
         </div>
 
@@ -128,7 +131,7 @@ export const InstallGate: React.FC<InstallGateProps> = ({
         {justAccepted ? (
           <div className="flex items-center justify-center gap-2 bg-[#0f2922] border-2 border-[#10b981] text-[#6ee7b7] font-black text-sm py-3.5 px-4">
             <CheckCircle2 className="w-5 h-5 shrink-0" />
-            <span>تم التثبيت! افتح أيقونة AnimePTD</span>
+            <span>{t('تم التثبيت! افتح أيقونة AnimePTD')}</span>
           </div>
         ) : (
           <button
@@ -138,7 +141,7 @@ export const InstallGate: React.FC<InstallGateProps> = ({
             className="anime-btn w-full flex items-center justify-center gap-2.5 bg-[#10b981] border-2 border-[#6ee7b7] text-[#052e16] font-black text-lg py-4 px-6 cursor-pointer disabled:opacity-60"
           >
             <Download className="w-6 h-6" />
-            <span>{installing ? 'جاري التثبيت...' : 'تثبيت اللعبة'}</span>
+            <span>{t(installing ? 'جاري التثبيت...' : 'تثبيت اللعبة')}</span>
           </button>
         )}
 

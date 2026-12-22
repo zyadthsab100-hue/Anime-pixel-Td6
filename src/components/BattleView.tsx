@@ -23,6 +23,7 @@ import { getUnitEffectiveStats } from '../game/rules';
 import { sound } from '../game/sound';
 import { BattleSnapshot, GameModeId, PlayerSave, TargetPriority } from '../game/types';
 import { PixelAvatar } from './PixelAvatar';
+import { LanguageToggle, useLanguage } from '../i18n';
 
 interface BattleViewProps {
   modeId: GameModeId;
@@ -47,6 +48,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
   onExit,
   onFinishRun,
 }) => {
+  const { t } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<PixelTDEngine | null>(null);
   const onFinishRef = useRef(onFinishRun);
@@ -121,14 +123,14 @@ export const BattleView: React.FC<BattleViewProps> = ({
             className="anime-btn bg-[#1c2848] border border-[#3a4f80] text-slate-200 px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <ArrowRight className="w-3.5 h-3.5" />
-            <span>خروج</span>
+            <span>{t('عودة')}</span>
           </button>
           <div>
-            <div className="text-sm font-black text-white leading-none">{mode.nameAr}</div>
+            <div className="text-sm font-black text-white leading-none">{t(mode.nameAr)}</div>
             <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
-              الموجة {snapshot?.wave ?? 1}
+              {t('الموجة')} {snapshot?.wave ?? 1}
               {mode.totalWaves > 0 ? `/${mode.totalWaves}` : ' (لانهائي)'}
-              {' · '}الأعداء {snapshot?.enemiesRemaining ?? 0}
+              {' · '}{t('الأعداء')} {snapshot?.enemiesRemaining ?? 0}
             </div>
           </div>
         </div>
@@ -136,7 +138,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
         {/* Central numeric readouts */}
         <div className="flex items-center gap-5 tabular-nums">
           <div className="flex items-center gap-1.5 text-sm font-black text-[#f5b935]">
-            <span className="text-xs text-slate-400 font-bold">ين</span>
+            <span className="text-xs text-slate-400 font-bold">{t('ين')}</span>
             <span className="font-pixel text-base" dir="ltr">¥{snapshot?.cash ?? mode.startingCash}</span>
           </div>
           <div className="flex items-center gap-1.5 text-sm font-black text-[#ef4444]">
@@ -144,7 +146,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
             <span className="font-pixel text-base">{snapshot?.lives ?? mode.startingLives}</span>
           </div>
           <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-slate-300">
-            <span>الوحدات</span>
+            <span>{t('الوحدات')}</span>
             <span className="font-mono text-[#38bdf8]">
               {snapshot?.placedCount ?? 0}/{snapshot?.maxPlaced ?? 18}
             </span>
@@ -153,6 +155,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
 
         {/* Right utility controls */}
         <div className="flex items-center gap-2">
+          <LanguageToggle />
           {snapshot && !snapshot.waveActive && snapshot.phase === 'playing' && (
             <button
               type="button"
@@ -163,7 +166,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
               }}
               className="anime-btn bg-[#10b981] text-[#052e16] font-black text-xs px-3 py-1.5 border border-[#6ee7b7] cursor-pointer whitespace-nowrap"
             >
-              ابدأ الموجة ({snapshot.waveCooldown.toFixed(0)}s)
+              {t('ابدأ الموجة')} ({snapshot.waveCooldown.toFixed(0)}s)
             </button>
           )}
           <button
@@ -178,7 +181,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                 ? 'bg-[#f5b935] text-[#090d1a] border-[#fef08a]'
                 : 'bg-[#1a2542] text-white border-[#344875]'
             }`}
-            aria-label="تبديل سرعة اللعب"
+            aria-label={t('تبديل سرعة اللعب')}
           >
             <FastForward className="w-3.5 h-3.5" />
             {snapshot?.speed ?? 1}x
@@ -191,7 +194,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
               setMuted(sound.toggleMute());
             }}
             className="anime-btn p-1.5 bg-[#1a2542] border border-[#344875] text-white cursor-pointer"
-            aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+            aria-label={t(muted ? 'تشغيل الصوت' : 'كتم الصوت')}
           >
             {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
@@ -203,7 +206,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
               engineRef.current?.togglePause();
             }}
             className="anime-btn p-1.5 bg-[#1a2542] border border-[#344875] text-white cursor-pointer"
-            aria-label="إيقاف مؤقت"
+            aria-label={t('إيقاف مؤقت')}
           >
             <Pause className="w-4 h-4" />
           </button>
@@ -216,8 +219,8 @@ export const BattleView: React.FC<BattleViewProps> = ({
                 onToggleFullscreen();
               }}
               className="anime-btn p-1.5 bg-[#1a2542] border border-[#38bdf8]/70 text-[#38bdf8] cursor-pointer"
-              aria-label={isFullscreen ? 'إنهاء ملء الشاشة' : 'تفعيل ملء الشاشة الأفقي'}
-              title={isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة الأفقي'}
+              aria-label={t(isFullscreen ? 'إنهاء ملء الشاشة' : 'تفعيل ملء الشاشة الأفقي')}
+              title={t(isFullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة الأفقي')}
             >
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
@@ -230,7 +233,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
               setRestartKey((k) => k + 1);
             }}
             className="anime-btn p-1.5 bg-[#1a2542] border border-[#344875] text-white cursor-pointer"
-            aria-label="إعادة المباراة"
+            aria-label={t('إعادة المباراة')}
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -277,7 +280,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                 <div className="min-w-0">
                   <div className="text-sm font-black text-white truncate">{selectedPlacedUnit.nameAr}</div>
                   <div className="text-[11px] text-[#f5b935] font-bold">
-                    المستوى {snapshot.selectedPlaced.upgradeLevel}/5
+                    {t('المستوى')} {snapshot.selectedPlaced.upgradeLevel}/5
                   </div>
                 </div>
               </div>
@@ -285,7 +288,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                 type="button"
                 onClick={() => engineRef.current?.selectDeckUnit(null)}
                 className="text-slate-400 hover:text-white cursor-pointer"
-                aria-label="إغلاق لوحة الوحدة"
+                aria-label={t('إغلاق لوحة الوحدة')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -293,15 +296,15 @@ export const BattleView: React.FC<BattleViewProps> = ({
 
             <div className="grid grid-cols-3 gap-1.5 text-center text-[11px] bg-[#0a0f1f] border border-[#243254] p-2 tabular-nums">
               <div>
-                <div className="text-slate-400">ضرر</div>
+                <div className="text-slate-400">{t('ضرر')}</div>
                 <div className="font-mono font-bold text-white">{snapshot.selectedPlaced.damage}</div>
               </div>
               <div>
-                <div className="text-slate-400">مدى</div>
+                <div className="text-slate-400">{t('مدى')}</div>
                 <div className="font-mono font-bold text-white">{snapshot.selectedPlaced.range}</div>
               </div>
               <div>
-                <div className="text-slate-400">قتل</div>
+                <div className="text-slate-400">{t('قتل')}</div>
                 <div className="font-mono font-bold text-[#38bdf8]">{snapshot.selectedPlaced.kills}</div>
               </div>
             </div>
@@ -309,9 +312,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
             {/* Target Priority */}
             <div className="grid grid-cols-3 gap-1">
               {([
-                { id: 'first', label: 'الأول' },
-                { id: 'strong', label: 'الأقوى' },
-                { id: 'close', label: 'الأقرب' },
+                { id: 'first', label: t('الأول') },
+                { id: 'strong', label: t('الأقوى') },
+                { id: 'close', label: t('الأقرب') },
               ] as { id: TargetPriority; label: string }[]).map((opt) => (
                 <button
                   key={opt.id}
@@ -339,7 +342,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
             >
               <span className="inline-flex items-center gap-1">
                 <ArrowUpCircle className="w-3.5 h-3.5" />
-                {snapshot.selectedPlaced.nextUpgradeNameAr ?? 'أقصى تطوير'}
+                {t(snapshot.selectedPlaced.nextUpgradeNameAr ?? 'أقصى تطوير')}
               </span>
               {snapshot.selectedPlaced.nextUpgradeCost !== null && (
                 <span className="font-mono tabular-nums" dir="ltr">¥{snapshot.selectedPlaced.nextUpgradeCost}</span>
@@ -353,7 +356,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
             >
               <span className="inline-flex items-center gap-1">
                 <Trash2 className="w-3.5 h-3.5" />
-                بيع الوحدة
+                {t('بيع الوحدة')}
               </span>
               <span className="font-mono tabular-nums" dir="ltr">+¥{snapshot.selectedPlaced.sellValue}</span>
             </button>
@@ -366,23 +369,23 @@ export const BattleView: React.FC<BattleViewProps> = ({
             <div className="anime-frame-gold max-w-md w-full p-6 text-center space-y-5">
               <h3 className="text-3xl font-black text-white">
                 {snapshot.phase === 'paused'
-                  ? 'إيقاف مؤقت'
+                  ? t('إيقاف مؤقت')
                   : snapshot.phase === 'victory'
-                    ? 'انتصار أسطوري!'
-                    : 'سقطت القاعدة'}
+                    ? t('انتصار أسطوري!')
+                    : t('سقطت القاعدة')}
               </h3>
 
               <div className="grid grid-cols-3 gap-2.5 bg-[#0b1020] border border-[#2c3b62] p-3 tabular-nums">
                 <div>
-                  <div className="text-[11px] text-slate-400">الموجة</div>
+                  <div className="text-[11px] text-slate-400">{t('الموجة')}</div>
                   <div className="font-pixel text-lg text-[#38bdf8]">{snapshot.wave}</div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-slate-400">القتلى</div>
+                  <div className="text-[11px] text-slate-400">{t('القتلى')}</div>
                   <div className="font-pixel text-lg text-[#f5b935]">{snapshot.kills}</div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-slate-400">الزمن</div>
+                  <div className="text-[11px] text-slate-400">{t('الزمن')}</div>
                   <div className="font-pixel text-lg text-white">{snapshot.elapsedSec}s</div>
                 </div>
               </div>
@@ -390,10 +393,10 @@ export const BattleView: React.FC<BattleViewProps> = ({
               {snapshot.rewardSummary && (
                 <div className="text-sm font-bold text-[#fde68a] space-y-1">
                   <div>
-                    المكافآت: +{snapshot.rewardSummary.gems} جوهرة · +{snapshot.rewardSummary.coins} عملة · +{snapshot.rewardSummary.shards} شظية
+                    {t('المكافآت:')} +{snapshot.rewardSummary.gems} {t('جوهرة')} · +{snapshot.rewardSummary.coins} {t('عملة')} · +{snapshot.rewardSummary.shards} {t('شظية')}
                   </div>
                   {snapshot.rewardSummary.rerolls > 0 && (
-                    <div className="text-[#c084fc]">+{snapshot.rewardSummary.rerolls} تدوير سمة</div>
+                    <div className="text-[#c084fc]">+{snapshot.rewardSummary.rerolls} {t('تدوير سمة')}</div>
                   )}
                 </div>
               )}
@@ -406,7 +409,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                     className="anime-btn bg-[#f5b935] text-[#090d1a] font-black px-6 py-2.5 border-2 border-[#fef08a] cursor-pointer inline-flex items-center gap-2"
                   >
                     <Play className="w-4 h-4 fill-current" />
-                    متابعة
+                    {t('متابعة')}
                   </button>
                 ) : (
                   <button
@@ -416,7 +419,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                     className="anime-btn bg-[#f5b935] text-[#090d1a] font-black px-6 py-2.5 border-2 border-[#fef08a] cursor-pointer inline-flex items-center gap-2"
                   >
                     <RotateCcw className="w-4 h-4" />
-                    العب مجدداً
+                    {t('العب مجدداً')}
                   </button>
                 )}
 
@@ -425,7 +428,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
                   onClick={onExit}
                   className="anime-btn bg-[#1e2947] text-white font-bold px-6 py-2.5 border-2 border-[#3b4f82] cursor-pointer"
                 >
-                  العودة للقائمة
+                  {t('العودة للقائمة')}
                 </button>
               </div>
             </div>
@@ -478,9 +481,9 @@ export const BattleView: React.FC<BattleViewProps> = ({
       {/* Mobile Portrait Rotate-to-Landscape Overlay */}
       <div className="landscape-rotate-overlay fixed inset-0 z-50 bg-[#070b17]/95 flex-col items-center justify-center p-6 text-center gap-4">
         <RotateCw className="w-12 h-12 text-[#f5b935]" />
-        <h3 className="text-xl font-black text-white">أدر الهاتف للوضع الأفقي</h3>
+        <h3 className="text-xl font-black text-white">{t('أدر الهاتف للوضع الأفقي')}</h3>
         <p className="text-sm text-slate-300 max-w-xs">
-          لأفضل تجربة قتال ورؤية واضحة للساحة والشخصيات، يُفضّل اللعب بالوضع الأفقي وملء الشاشة
+          {t('لأفضل تجربة قتال ورؤية واضحة للساحة والشخصيات، يُفضّل اللعب بالوضع الأفقي وملء الشاشة')}
         </p>
         {onToggleFullscreen && (
           <button
@@ -489,7 +492,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
             className="anime-btn bg-[#f5b935] text-[#090d1a] font-black px-6 py-2.5 border-2 border-[#fef08a] cursor-pointer inline-flex items-center gap-2"
           >
             <Maximize2 className="w-4 h-4" />
-            <span>تفعيل ملء الشاشة الأفقي</span>
+            <span>{t('تفعيل ملء الشاشة الأفقي')}</span>
           </button>
         )}
       </div>

@@ -12,6 +12,7 @@ import {
 } from '../game/rules';
 import { AnimeSeriesId, OwnedUnit, PlayerSave, Rarity } from '../game/types';
 import { PixelAvatar } from './PixelAvatar';
+import { useLanguage } from '../i18n';
 
 interface UnitsViewProps {
   save: PlayerSave;
@@ -32,6 +33,7 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
   onRerollTrait,
   onTransformUnit,
 }) => {
+  const { t } = useLanguage();
   const [seriesFilter, setSeriesFilter] = useState<'all' | AnimeSeriesId>('all');
   const [rarityFilter, setRarityFilter] = useState<'all' | Rarity>('all');
   const [selectedId, setSelectedId] = useState<string>(save.teamUnitIds[0] || 'goku_base');
@@ -70,40 +72,40 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
       <div className="anime-frame p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-black text-white">
-            {indexMode ? 'دليل الأنمي والأركات والتحولات' : 'الشخصيات والترقيات المتقدمة'}
+            {t(indexMode ? 'دليل الأنمي والأركات والتحولات' : 'الشخصيات والترقيات المتقدمة')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 mt-1">
-            {indexMode
+            {t(indexMode
               ? `مفتوح ${ownedCount} من أصل ${UNITS.length} شخصية — كل تحول محسوب كشخصية مستقلة بالكامل.`
-              : `اختر حتى ${MAX_TEAM_SIZE} أبطال لفريقك · طوّر المستوى، النجوم، السمات، أو افتح التحول المستقل.`}
+              : `اختر حتى ${MAX_TEAM_SIZE} أبطال لفريقك · طوّر المستوى، النجوم، السمات، أو افتح التحول المستقل.`)}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <select
-            aria-label="تصفية حسب الأنمي"
+            aria-label={t('تصفية حسب الأنمي')}
             value={seriesFilter}
             onChange={(e) => setSeriesFilter(e.target.value as 'all' | AnimeSeriesId)}
             className="bg-[#0e1528] border-2 border-[#2c3b62] text-white text-xs font-bold px-3 py-2 cursor-pointer"
           >
-            <option value="all">كل الأنميات</option>
+            <option value="all">{t('كل الأنميات')}</option>
             {(Object.keys(ANIME_SERIES_META) as AnimeSeriesId[]).map((id) => (
               <option key={id} value={id}>
-                {ANIME_SERIES_META[id].nameAr}
+                {t(ANIME_SERIES_META[id].nameAr)}
               </option>
             ))}
           </select>
 
           <select
-            aria-label="تصفية حسب الندرة"
+            aria-label={t('تصفية حسب الندرة')}
             value={rarityFilter}
             onChange={(e) => setRarityFilter(e.target.value as 'all' | Rarity)}
             className="bg-[#0e1528] border-2 border-[#2c3b62] text-white text-xs font-bold px-3 py-2 cursor-pointer"
           >
-            <option value="all">كل الندرات</option>
+            <option value="all">{t('كل الندرات')}</option>
             {(['secret', 'mythic', 'legendary', 'epic', 'rare', 'common'] as Rarity[]).map((r) => (
               <option key={r} value={r}>
-                {RARITY_META[r].labelAr}
+                {t(RARITY_META[r].labelAr)}
               </option>
             ))}
           </select>
@@ -116,7 +118,7 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
         <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
           {filteredUnits.length === 0 ? (
             <div className="col-span-full anime-frame p-10 text-center text-slate-300 font-bold">
-              لا توجد شخصيات مطابقة للتصفية الحالية. جرّب منطقة الاستدعاء للحصول على شخصيات جديدة!
+              {t('لا توجد شخصيات مطابقة للتصفية الحالية. جرّب منطقة الاستدعاء للحصول على شخصيات جديدة!')}
             </div>
           ) : (
             filteredUnits.map((unit) => {
@@ -135,20 +137,20 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
                   style={{ backgroundColor: meta.bg, borderColor: isSelected ? '#38bdf8' : meta.border }}
                 >
                   <div className="w-full flex items-center justify-between text-[10px] font-bold">
-                    <span style={{ color: meta.color }}>{meta.labelAr}</span>
-                    {isEquipped && <span className="text-[#10b981]">مُجهَّز</span>}
+                    <span style={{ color: meta.color }}>{t(meta.labelAr)}</span>
+                    {isEquipped && <span className="text-[#10b981]">{t('مُجهَّز')}</span>}
                   </div>
                   <div className="my-1.5">
                     <PixelAvatar unitId={unit.id} size={56} animate={isSelected} />
                   </div>
                   <div className="text-xs font-black text-white leading-tight line-clamp-1">
-                    {unit.nameAr}
+                    {t(unit.nameAr)}
                   </div>
                   <div className="text-[10px] text-slate-300 truncate w-full mt-0.5">
-                    {unit.arcNameAr}
+                    {t(unit.arcNameAr)}
                   </div>
                   <div className="text-[10px] font-mono tabular-nums text-[#fde68a] mt-1">
-                    {owned ? `Lv.${owned.level} · ★${owned.stars}` : 'غير مملوكة'}
+                    {owned ? `Lv.${owned.level} · ★${owned.stars}` : t('غير مملوكة')}
                   </div>
                 </button>
               );
@@ -172,17 +174,17 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 text-xs font-bold">
                   <span style={{ color: RARITY_META[activeUnit.rarity].color }}>
-                    {RARITY_META[activeUnit.rarity].labelAr}
+                    {t(RARITY_META[activeUnit.rarity].labelAr)}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span style={{ color: ANIME_SERIES_META[activeUnit.series].color }}>
-                    {activeUnit.seriesNameAr}
+                    {t(activeUnit.seriesNameAr)}
                   </span>
                 </div>
-                <h3 className="text-xl font-black text-white mt-0.5">{activeUnit.nameAr}</h3>
-                <div className="text-xs text-slate-300">{activeUnit.formTitleAr} · {activeUnit.arcNameAr}</div>
+                <h3 className="text-xl font-black text-white mt-0.5">{t(activeUnit.nameAr)}</h3>
+                <div className="text-xs text-slate-300">{t(activeUnit.formTitleAr)} · {t(activeUnit.arcNameAr)}</div>
                 <div className="text-xs text-[#38bdf8] font-bold mt-1">
-                  التأثير: {activeUnit.vfxLabelAr}
+                  {t('التأثير:')} {t(activeUnit.vfxLabelAr)}
                 </div>
               </div>
             </div>
@@ -190,19 +192,19 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
             {/* Stats row */}
             <div className="grid grid-cols-4 gap-2 bg-[#0d1428] border border-[#243254] p-3 text-center tabular-nums">
               <div>
-                <div className="text-[10px] text-slate-400">الضرر</div>
+                <div className="text-[10px] text-slate-400">{t('الضرر')}</div>
                 <div className="font-mono font-bold text-white text-sm">{activeStats.damage}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">المدى</div>
+                <div className="text-[10px] text-slate-400">{t('المدى')}</div>
                 <div className="font-mono font-bold text-white text-sm">{activeStats.range}</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">السرعة</div>
+                <div className="text-[10px] text-slate-400">{t('السرعة')}</div>
                 <div className="font-mono font-bold text-white text-sm" dir="ltr">{activeStats.fireRate}/s</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-400">التكلفة</div>
+                <div className="text-[10px] text-slate-400">{t('التكلفة')}</div>
                 <div className="font-mono font-bold text-[#f5b935] text-sm" dir="ltr">¥{activeStats.placeCost}</div>
               </div>
             </div>
@@ -211,16 +213,16 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
             {activeOwned && (
               <div className="flex items-center justify-between bg-[#0e1528] border border-[#243254] px-3 py-2.5 text-xs">
                 <div>
-                  <span className="text-slate-400">السمة الحالية: </span>
+                  <span className="text-slate-400">{t('السمة الحالية: ')}</span>
                   {activeOwned.traitId && TRAIT_MAP[activeOwned.traitId] ? (
                     <span className="font-black" style={{ color: TRAIT_MAP[activeOwned.traitId].color }}>
-                      {TRAIT_MAP[activeOwned.traitId].nameAr} ({TRAIT_MAP[activeOwned.traitId].descAr})
+                      {t(TRAIT_MAP[activeOwned.traitId].nameAr)} ({t(TRAIT_MAP[activeOwned.traitId].descAr)})
                     </span>
                   ) : (
-                    <span className="text-slate-300 font-bold">بدون سمة</span>
+                    <span className="text-slate-300 font-bold">{t('بدون سمة')}</span>
                   )}
                 </div>
-                <span className="font-mono tabular-nums text-slate-300">نسخ: {activeOwned.copies}</span>
+                <span className="font-mono tabular-nums text-slate-300">{t('نسخ:')} {activeOwned.copies}</span>
               </div>
             )}
 
@@ -229,7 +231,7 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
               <div className="space-y-2">
                 <div className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
                   <Zap className="w-3.5 h-3.5 text-[#f5b935]" />
-                  <span>سلسلة التحولات (كل تحول شخصية مستقلة)</span>
+                  <span>{t('سلسلة التحولات (كل تحول شخصية مستقلة)')}</span>
                 </div>
                 <div className="flex items-center gap-2 overflow-x-auto pb-1">
                   {activeChain.map((form, i) => {
@@ -250,7 +252,7 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
                         >
                           <PixelAvatar unitId={form.id} size={36} />
                           <span className="text-[9px] text-white font-bold truncate max-w-[62px] mt-0.5">
-                            {form.arcNameAr.replace('أرك ', '')}
+                            {t(form.arcNameAr.replace('أرك ', ''))}
                           </span>
                         </button>
                         {i < activeChain.length - 1 && (
@@ -276,7 +278,7 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
                   }`}
                 >
                   {activeEquipped ? <Check className="w-4 h-4" /> : null}
-                  <span>{activeEquipped ? 'مُجهَّز في الفريق (إزالة)' : 'إضافة إلى فريق القتال'}</span>
+                  <span>{t(activeEquipped ? 'مُجهَّز في الفريق (إزالة)' : 'إضافة إلى فريق القتال')}</span>
                 </button>
 
                 <div className="grid grid-cols-2 gap-2.5">
@@ -288,10 +290,10 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
                   >
                     <span className="inline-flex items-center gap-1">
                       <ArrowUpCircle className="w-3.5 h-3.5 text-[#f5b935]" />
-                      ترقية مستوى ({activeOwned.level}→{Math.min(MAX_UNIT_LEVEL, activeOwned.level + 1)})
+                      {t('ترقية مستوى')} ({activeOwned.level}→{Math.min(MAX_UNIT_LEVEL, activeOwned.level + 1)})
                     </span>
                     <span className="font-mono tabular-nums text-[#fde68a]">
-                      {activeOwned.level >= MAX_UNIT_LEVEL ? 'أقصى مستوى' : `${levelCost} عملة`}
+                      {activeOwned.level >= MAX_UNIT_LEVEL ? t('أقصى مستوى') : `${levelCost} ${t('عملة')}`}
                     </span>
                   </button>
 
@@ -303,10 +305,10 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
                   >
                     <span className="inline-flex items-center gap-1">
                       <Dices className="w-3.5 h-3.5 text-[#c084fc]" />
-                      تدوير السمة (Reroll)
+                      {t('تدوير السمة (Reroll)')}
                     </span>
                     <span className="font-mono tabular-nums text-[#e9d5ff]">
-                      المتاح: {save.rerolls}
+                      {t('المتاح:')} {save.rerolls}
                     </span>
                   </button>
                 </div>
@@ -325,12 +327,12 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <Star className="w-3.5 h-3.5 text-[#facc15]" />
-                      رفع النجوم (★{activeOwned.stars}→★{Math.min(MAX_UNIT_STARS, activeOwned.stars + 1)})
+                      {t('رفع النجوم')} (★{activeOwned.stars}→★{Math.min(MAX_UNIT_STARS, activeOwned.stars + 1)})
                     </span>
                     <span className="font-mono tabular-nums text-slate-200">
                       {activeOwned.stars >= MAX_UNIT_STARS
-                        ? 'مكتمل'
-                        : `${starCost.coins} عملة · ${starCost.shards} شظية · ${starCost.copies} نسخة إضافية`}
+                        ? t('مكتمل')
+                        : `${starCost.coins} ${t('عملة')} · ${starCost.shards} ${t('شظية')} · ${starCost.copies} ${t('نسخة إضافية')}`}
                     </span>
                   </button>
                 )}
@@ -344,19 +346,19 @@ export const UnitsView: React.FC<UnitsViewProps> = ({
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <Sparkles className="w-4 h-4" />
-                      فتح التحول كشخصية مستقلة: {nextTransformUnit.nameAr}
+                      {t('فتح التحول كشخصية مستقلة:')} {t(nextTransformUnit.nameAr)}
                     </span>
                     <span className="font-mono tabular-nums">
                       {save.ownedUnits[nextTransformUnit.id]
-                        ? 'مفتوح'
-                        : `${activeUnit.transformCost.coins} عملة · ${activeUnit.transformCost.shards} شظية`}
+                        ? t('مفتوح')
+                        : `${activeUnit.transformCost.coins} ${t('عملة')} · ${activeUnit.transformCost.shards} ${t('شظية')}`}
                     </span>
                   </button>
                 )}
               </div>
             ) : (
               <div className="bg-[#0e1528] border border-[#243254] p-4 text-center text-xs text-slate-300 font-bold">
-                هذه الشخصية غير مملوكة بعد — يمكنك الحصول عليها عبر منطقة الاستدعاء أو بفتح تحول الشخصية السابقة.
+                {t('هذه الشخصية غير مملوكة بعد — يمكنك الحصول عليها عبر منطقة الاستدعاء أو بفتح تحول الشخصية السابقة.')}
               </div>
             )}
           </aside>
