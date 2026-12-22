@@ -9,7 +9,6 @@ import {
   Maximize2,
   Minimize2,
   Server,
-  Smartphone,
   Sparkles,
   Swords,
   Users,
@@ -17,14 +16,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { BattleView } from './components/BattleView';
-import { InstallGate } from './components/InstallGate';
 import { ModesView } from './components/ModesView';
-import { PlayStoreModal } from './components/PlayStoreModal';
 import { ServersView } from './components/ServersView';
 import { SummonView } from './components/SummonView';
 import { TitleScreen } from './components/TitleScreen';
 import { UnitsView } from './components/UnitsView';
-import { usePWAInstall } from './hooks/usePWAInstall';
+import { usePWAStatus } from './hooks/usePWAStatus';
 import {
   auth,
   fetchCloudLeaderboard,
@@ -223,9 +220,8 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [cloudSyncState, setCloudSyncState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [toast, setToast] = useState<string | null>(null);
-  const [showPlayStore, setShowPlayStore] = useState(false);
 
-  const pwa = usePWAInstall();
+  const pwa = usePWAStatus();
 
   const wsRef = useRef<WebSocket | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -881,43 +877,21 @@ export default function App() {
     }
   };
 
-  if (!pwa.isInstalled) {
-    return (
-      <InstallGate
-        isInstallable={pwa.isInstallable}
-        isIOS={pwa.isIOS}
-        isAndroid={pwa.isAndroid}
-        totalUnits={UNITS.length}
-        onInstall={pwa.install}
-      />
-    );
-  }
-
   if (screen === 'title') {
     return (
-      <>
-        <TitleScreen
-          onStart={() => setScreen('modes')}
-          onOpenSummon={() => setScreen('summon')}
-          onOpenPlayStore={() => setShowPlayStore(true)}
-          isFullscreen={pwa.isFullscreen}
-          onToggleFullscreen={pwa.toggleFullscreen}
-          onlineTotal={onlineTotal}
-          ownedCount={ownedUnitIds.size}
-          totalUnits={UNITS.length}
-        />
-        {showPlayStore && (
-          <PlayStoreModal
-            onClose={() => setShowPlayStore(false)}
-            isInstallable={pwa.isInstallable}
-            isInstalled={pwa.isInstalled}
-            isIOS={pwa.isIOS}
-            isFullscreen={pwa.isFullscreen}
-            onInstall={pwa.install}
-            onToggleFullscreen={pwa.toggleFullscreen}
-          />
-        )}
-      </>
+      <TitleScreen
+        onStart={() => setScreen('modes')}
+        onOpenSummon={() => setScreen('summon')}
+        onSignIn={() => signInWithGoogle()}
+        authReady={authReady}
+        isSignedIn={isSignedIn}
+        authEmail={authEmail}
+        isFullscreen={pwa.isFullscreen}
+        onToggleFullscreen={pwa.toggleFullscreen}
+        onlineTotal={onlineTotal}
+        ownedCount={ownedUnitIds.size}
+        totalUnits={UNITS.length}
+      />
     );
   }
 
@@ -993,16 +967,6 @@ export default function App() {
               dir="ltr"
             >
               {formatCountdownMs(remainingMs)}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowPlayStore(true)}
-              className="anime-btn bg-[#16213e] border border-[#10b981]/70 text-[#6ee7b7] px-2.5 py-1.5 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-              title="تثبيت اللعبة على الهاتف"
-              aria-label="تثبيت اللعبة على الهاتف"
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">تثبيت</span>
             </button>
             <button
               type="button"
@@ -1136,19 +1100,6 @@ export default function App() {
           />
         )}
       </main>
-
-      {/* Google Play / Fullscreen / Install Modal */}
-      {showPlayStore && (
-        <PlayStoreModal
-          onClose={() => setShowPlayStore(false)}
-          isInstallable={pwa.isInstallable}
-          isInstalled={pwa.isInstalled}
-          isIOS={pwa.isIOS}
-          isFullscreen={pwa.isFullscreen}
-          onInstall={pwa.install}
-          onToggleFullscreen={pwa.toggleFullscreen}
-        />
-      )}
 
       {/* Subtle toast notification */}
       {toast && (

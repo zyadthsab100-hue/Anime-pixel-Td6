@@ -39,12 +39,41 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Configure landscape fullscreen & app icon
+      - name: Configure landscape immersive fullscreen
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ] && ! grep -q "screenOrientation" "$MANIFEST"; then
             sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' "$MANIFEST"
           fi
+          MAIN_ACTIVITY="$(find android/app/src/main/java -name MainActivity.java -print -quit)"
+          test -n "$MAIN_ACTIVITY" || { echo "MainActivity.java not found"; exit 1; }
+          python3 - "$MAIN_ACTIVITY" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          if "SYSTEM_UI_FLAG_IMMERSIVE_STICKY" not in source:
+              class_end = source.rfind("}")
+              if class_end < 0:
+                  raise SystemExit("MainActivity.java has no class body")
+              method = """
+                @Override
+                public void onWindowFocusChanged(boolean hasFocus) {
+                    super.onWindowFocusChanged(hasFocus);
+                    if (hasFocus) {
+                        getWindow().getDecorView().setSystemUiVisibility(
+                                android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                        | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                                        | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                        | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                    }
+                }
+          """
+              path.write_text(source[:class_end] + method + source[class_end:])
+          PY
 
       - name: Build debug APK
         working-directory: android
