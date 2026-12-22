@@ -16,14 +16,13 @@ import { GAME_MODES, MODE_MAP } from '../game/modes';
 import { RARITY_META } from '../game/roster';
 import { ChatMessage, GameModeId, LeaderboardRecord, RoundRecord, ServerChannel } from '../game/types';
 import { PixelAvatar } from './PixelAvatar';
+import { useLanguage } from '../i18n';
 
 interface ServersViewProps {
   servers: ServerChannel[];
   activeServerId: string;
   wsConnected: boolean;
-  displayName: string;
   currentUid: string;
-  onChangeDisplayName: (name: string) => void;
   onJoinServer: (serverId: string) => void;
   messages: ChatMessage[];
   onSendMessage: (text: string) => void;
@@ -52,9 +51,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
   servers,
   activeServerId,
   wsConnected,
-  displayName,
   currentUid,
-  onChangeDisplayName,
   onJoinServer,
   messages,
   onSendMessage,
@@ -67,8 +64,8 @@ export const ServersView: React.FC<ServersViewProps> = ({
   cloudSyncState = 'idle',
   onSignIn,
 }) => {
+  const { t } = useLanguage();
   const [chatInput, setChatInput] = useState('');
-  const [nameDraft, setNameDraft] = useState(displayName);
   const [sortBy, setSortBy] = useState<LeaderboardSort>('powerScore');
   const [modeFilter, setModeFilter] = useState<GameModeId | 'all'>('all');
   const [scope, setScope] = useState<LeaderboardScope>('global');
@@ -121,21 +118,14 @@ export const ServersView: React.FC<ServersViewProps> = ({
     setChatInput('');
   };
 
-  const handleSaveName = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = nameDraft.trim().slice(0, 32);
-    if (!trimmed) return;
-    onChangeDisplayName(trimmed);
-  };
-
   return (
     <div className="space-y-6">
       {/* Top Server Overview & Permanent Cloud Login Card */}
       <div className="anime-frame p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-white">سيرفرات اللاعبين ولوحة الصدارة</h2>
+          <h2 className="text-2xl font-black text-white">{t('سيرفرات اللاعبين ولوحة الصدارة')}</h2>
           <p className="text-sm text-slate-300 mt-1">
-            اتصال مباشر عبر WebSocket · لوحة صدارة عالمية شاملة · سجل جولات محفوظ في السحابة للأبد.
+            {t('اتصال مباشر عبر WebSocket · لوحة صدارة عالمية شاملة · سجل جولات محفوظ في السحابة للأبد.')}
           </p>
         </div>
 
@@ -145,14 +135,14 @@ export const ServersView: React.FC<ServersViewProps> = ({
               className="w-2.5 h-2.5 rounded-full inline-block"
               style={{ backgroundColor: wsConnected ? '#10b981' : '#ef4444' }}
             />
-            <span>{wsConnected ? 'متصل بالسيرفر المباشر' : 'جاري إعادة الاتصال...'}</span>
+            <span>{t(wsConnected ? 'متصل بالسيرفر المباشر' : 'جاري إعادة الاتصال...')}</span>
           </div>
 
           {isSignedIn ? (
             <div className="text-xs font-bold text-emerald-300 bg-[#0d2420] border border-emerald-500/60 px-3 py-2 inline-flex items-center gap-2">
               <Cloud className="w-4 h-4 shrink-0" />
               <span>
-                {cloudSyncState === 'saving' ? 'جاري المزامنة...' : 'حسابك محفوظ للأبد'}
+                {t(cloudSyncState === 'saving' ? 'جاري المزامنة...' : 'حسابك محفوظ للأبد')}
                 {authEmail ? ` · ${authEmail}` : ''}
               </span>
             </div>
@@ -163,7 +153,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
               className="anime-btn bg-[#38bdf8] text-[#090d1a] font-black text-xs px-4 py-2 border-2 border-[#bae6fd] cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
             >
               <Cloud className="w-4 h-4" />
-              <span>سجّل مرة واحدة واحفظ للأبد</span>
+              <span>{t('سجّل مرة واحدة واحفظ للأبد')}</span>
             </button>
           )}
         </div>
@@ -173,14 +163,14 @@ export const ServersView: React.FC<ServersViewProps> = ({
       {!isSignedIn && (
         <div className="bg-[#101c33] border border-[#38bdf8]/50 px-4 py-3 text-xs sm:text-sm text-sky-100 flex flex-wrap items-center justify-between gap-3">
           <span>
-            سجّل دخولك مرة واحدة فقط بحساب Google — تبقى جلستك وأبطالك وكل جولاتك محفوظة للأبد تلقائياً بدون الحاجة لتسجيل الدخول مجدداً.
+            {t('سجّل دخولك مرة واحدة فقط بحساب Google — تبقى جلستك وأبطالك وكل جولاتك محفوظة للأبد تلقائياً بدون الحاجة لتسجيل الدخول مجدداً.')}
           </span>
           <button
             type="button"
             onClick={onSignIn}
             className="text-[#f5b935] font-black underline underline-offset-4 cursor-pointer whitespace-nowrap"
           >
-            دخول بحساب Google
+            {t('دخول بحساب Google')}
           </button>
         </div>
       )}
@@ -203,14 +193,14 @@ export const ServersView: React.FC<ServersViewProps> = ({
               <div className="flex items-center justify-between w-full">
                 <span className="font-pixel text-xs text-[#38bdf8]">{srv.flag}</span>
                 {isActive ? (
-                  <span className="text-[11px] font-black text-[#f5b935]">متصل الآن</span>
+                  <span className="text-[11px] font-black text-[#f5b935]">{t('متصل الآن')}</span>
                 ) : (
                   <Server className="w-4 h-4 text-slate-400" />
                 )}
               </div>
               <div>
-                <div className="text-sm font-black text-white">{srv.nameAr}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">{srv.regionAr}</div>
+                <div className="text-sm font-black text-white">{t(srv.nameAr)}</div>
+                <div className="text-[11px] text-slate-400 mt-0.5">{t(srv.regionAr)}</div>
               </div>
               <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-200 pt-2 border-t border-white/10">
                 <span className="inline-flex items-center gap-1">
@@ -232,17 +222,17 @@ export const ServersView: React.FC<ServersViewProps> = ({
             <div>
               <h3 className="text-lg font-black text-white flex items-center gap-2">
                 <Crown className="w-5 h-5 text-[#f5b935]" />
-                <span>لوحة الصدارة العالمية</span>
+                <span>{t('لوحة الصدارة العالمية')}</span>
               </h3>
               <div className="text-[11px] text-slate-400 mt-0.5">
                 {selfRank ? (
                   <span>
-                    ترتيبك الحالي:{' '}
+                    {t('ترتيبك الحالي:')}{' '}
                     <strong className="text-[#f5b935] font-mono">#{selfRank}</strong> من{' '}
-                    {filteredLeaderboard.length} لاعب
+                    {filteredLeaderboard.length} {t('لاعب')}
                   </span>
                 ) : (
-                  <span>عرض {filteredLeaderboard.length} لاعب مسجل</span>
+                  <span>{t('عرض')} {filteredLeaderboard.length} {t('لاعب مسجل')}</span>
                 )}
               </div>
             </div>
@@ -254,7 +244,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
               className="anime-btn bg-[#172341] border border-[#38bdf8]/70 text-[#38bdf8] text-xs font-bold px-3 py-1.5 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${leaderboardLoading ? 'animate-spin' : ''}`} />
-              <span>تحديث</span>
+              <span>{t('تحديث')}</span>
             </button>
           </div>
 
@@ -263,9 +253,9 @@ export const ServersView: React.FC<ServersViewProps> = ({
             <div className="flex items-center gap-1.5">
               {(
                 [
-                  { id: 'powerScore', label: 'القوة' },
-                  { id: 'bestWave', label: 'أعلى موجة' },
-                  { id: 'totalWins', label: 'الانتصارات' },
+                  { id: 'powerScore', label: t('القوة') },
+                  { id: 'bestWave', label: t('أعلى موجة') },
+                  { id: 'totalWins', label: t('الانتصارات') },
                 ] as { id: LeaderboardSort; label: string }[]
               ).map((tab) => (
                 <button
@@ -293,7 +283,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
                     : 'bg-[#0e1528] text-slate-300 border-[#2c3b62]'
                 }`}
               >
-                عالمي
+                {t('عالمي')}
               </button>
               <button
                 type="button"
@@ -304,7 +294,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
                     : 'bg-[#0e1528] text-slate-300 border-[#2c3b62]'
                 }`}
               >
-                سيرفري
+                {t('سيرفري')}
               </button>
             </div>
           </div>
@@ -320,7 +310,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
                   : 'bg-[#0b1020] text-slate-400 border-[#243254] hover:text-white'
               }`}
             >
-              كل المودات
+              {t('كل المودات')}
             </button>
             {GAME_MODES.map((m) => (
               <button
@@ -342,7 +332,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
           <div className="flex-1 overflow-y-auto py-3 space-y-2 pr-1">
             {filteredLeaderboard.length === 0 ? (
               <div className="text-center text-slate-400 text-xs py-16">
-                لا توجد نتائج مطابقة لهذا الفلتر بعد — العب جولة لتسجل أول رقم!
+                {t('لا توجد نتائج مطابقة لهذا الفلتر بعد — العب جولة لتسجل أول رقم!')}
               </div>
             ) : (
               filteredLeaderboard.map((row, idx) => {
@@ -356,7 +346,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
                       ? row.totalWins
                       : row.powerScore;
                 const metricLabel =
-                  sortBy === 'bestWave' ? 'موجة' : sortBy === 'totalWins' ? 'فوز' : 'القوة';
+                  sortBy === 'bestWave' ? t('موجة') : sortBy === 'totalWins' ? t('فوز') : t('القوة');
 
                 return (
                   <div
@@ -384,7 +374,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
                           </span>
                           {isSelf && (
                             <span className="text-[10px] font-black text-[#090d1a] bg-[#f5b935] px-1.5 py-0.5 shrink-0">
-                              أنت
+                              {t('أنت')}
                             </span>
                           )}
                           <span className="text-[10px] font-mono text-[#38bdf8] shrink-0">
@@ -392,21 +382,21 @@ export const ServersView: React.FC<ServersViewProps> = ({
                           </span>
                         </div>
                         <div className="text-[11px] text-slate-300 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span>{MODE_MAP[row.modeId]?.nameAr || 'أرك القصة'}</span>
+                          <span>{t(MODE_MAP[row.modeId]?.nameAr || 'أرك القصة')}</span>
                           <span>·</span>
-                          <span>موجة {row.bestWave}</span>
+                          <span>{t('الموجة')} {row.bestWave}</span>
                           <span>·</span>
-                          <span>انتصارات {row.totalWins}</span>
+                          <span>{t('انتصارات')} {row.totalWins}</span>
                           {typeof row.totalRounds === 'number' && row.totalRounds > 0 && (
                             <>
                               <span>·</span>
-                              <span>{row.totalRounds} جولة</span>
+                              <span>{row.totalRounds} {t('جولة')}</span>
                             </>
                           )}
                           {typeof row.ownedCount === 'number' && row.ownedCount > 0 && (
                             <>
                               <span>·</span>
-                              <span>{row.ownedCount} بطل</span>
+                              <span>{row.ownedCount} {t('بطل')}</span>
                             </>
                           )}
                         </div>
@@ -431,29 +421,13 @@ export const ServersView: React.FC<ServersViewProps> = ({
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#243254]">
             <h3 className="text-base font-black text-white flex items-center gap-2">
               <Globe className="w-4 h-4 text-[#38bdf8]" />
-              <span>دردشة السيرفر</span>
+              <span>{t('دردشة السيرفر')}</span>
             </h3>
-            <form onSubmit={handleSaveName} className="flex items-center gap-1.5">
-              <input
-                type="text"
-                aria-label="اسم اللاعب"
-                value={nameDraft}
-                maxLength={32}
-                onChange={(e) => setNameDraft(e.target.value)}
-                className="bg-[#0b1020] border border-[#2c3b62] text-white text-xs px-2.5 py-1.5 w-24 sm:w-28"
-              />
-              <button
-                type="submit"
-                className="bg-[#1e2c52] border border-[#38bdf8] text-[#38bdf8] text-xs font-bold px-2.5 py-1.5 cursor-pointer"
-              >
-                حفظ
-              </button>
-            </form>
           </div>
 
           <div className="flex-1 overflow-y-auto py-3 space-y-2.5 pr-1">
             {messages.length === 0 ? (
-              <div className="text-center text-slate-400 text-xs py-12">لا توجد رسائل بعد.</div>
+              <div className="text-center text-slate-400 text-xs py-12">{t('لا توجد رسائل بعد.')}</div>
             ) : (
               messages.map((m) => (
                 <div
@@ -493,8 +467,8 @@ export const ServersView: React.FC<ServersViewProps> = ({
           <form onSubmit={handleSubmitChat} className="pt-3 border-t border-[#243254] flex items-center gap-2">
             <input
               type="text"
-              aria-label="رسالة الدردشة"
-              placeholder="اكتب رسالة للاعبي السيرفر..."
+              aria-label={t('رسالة الدردشة')}
+              placeholder={t('اكتب رسالة للاعبي السيرفر...')}
               value={chatInput}
               maxLength={180}
               onChange={(e) => setChatInput(e.target.value)}
@@ -505,7 +479,7 @@ export const ServersView: React.FC<ServersViewProps> = ({
               className="anime-btn bg-[#38bdf8] text-[#090d1a] font-black px-4 py-2 border-2 border-[#bae6fd] cursor-pointer inline-flex items-center gap-1.5"
             >
               <Send className="w-4 h-4" />
-              <span>إرسال</span>
+              <span>{t('إرسال')}</span>
             </button>
           </form>
         </section>
@@ -517,34 +491,34 @@ export const ServersView: React.FC<ServersViewProps> = ({
           <div>
             <h3 className="text-lg font-black text-white flex items-center gap-2">
               <History className="w-5 h-5 text-[#38bdf8]" />
-              <span>سجل الجولات المحفوظة</span>
+              <span>{t('سجل الجولات المحفوظة')}</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
               {isSignedIn
-                ? 'كل جولة تلعبها محفوظة تلقائياً في حسابك على السحابة للأبد.'
-                : 'الجولات محفوظة على هذا الجهاز — سجّل دخولك بحساب Google لحفظها للأبد على كل أجهزتك.'}
+                ? t('كل جولة تلعبها محفوظة تلقائياً في حسابك على السحابة للأبد.')
+                : t('الجولات محفوظة على هذا الجهاز — سجّل دخولك بحساب Google لحفظها للأبد على كل أجهزتك.')}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs font-bold tabular-nums">
             <span className="inline-flex items-center gap-1.5 bg-[#0e1528] border border-[#243254] px-3 py-1.5 text-slate-200">
               <Swords className="w-3.5 h-3.5 text-[#38bdf8]" />
-              {roundStats.total} جولة
+              {roundStats.total} {t('جولة')}
             </span>
             <span className="inline-flex items-center gap-1.5 bg-[#0e1528] border border-[#243254] px-3 py-1.5 text-emerald-300">
               <Trophy className="w-3.5 h-3.5" />
-              {roundStats.wins} انتصار ({roundStats.winRate}%)
+              {roundStats.wins} {t('انتصار')} ({roundStats.winRate}%)
             </span>
             <span className="inline-flex items-center gap-1.5 bg-[#0e1528] border border-[#243254] px-3 py-1.5 text-[#f5b935]">
               <Shield className="w-3.5 h-3.5" />
-              {roundStats.totalKills.toLocaleString('en-US')} عدو
+              {roundStats.totalKills.toLocaleString('en-US')} {t('عدو')}
             </span>
           </div>
         </div>
 
         {rounds.length === 0 ? (
           <div className="text-center text-slate-400 text-sm py-10">
-            لم تلعب أي جولة بعد — ابدأ معركة من قسم المودات وسيُحفظ سجل كل جولة ومكافآتها هنا للأبد!
+            {t('لم تلعب أي جولة بعد — ابدأ معركة من قسم المودات وسيُحفظ سجل كل جولة ومكافآتها هنا للأبد!')}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
@@ -562,16 +536,16 @@ export const ServersView: React.FC<ServersViewProps> = ({
                           : 'bg-rose-950 text-rose-300 border-rose-500/50'
                       }`}
                     >
-                      {r.victory ? 'انتصار' : 'هزيمة'}
+                      {t(r.victory ? 'انتصار' : 'هزيمة')}
                     </span>
                     <span className="text-sm font-black text-white truncate">
                       {MODE_MAP[r.modeId]?.nameAr || r.modeId}
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1 tabular-nums flex flex-wrap items-center gap-x-2">
-                    <span>موجة {r.waveReached}</span>
+                    <span>{t('الموجة')} {r.waveReached}</span>
                     <span>·</span>
-                    <span>{r.kills} قتل</span>
+                    <span>{r.kills} {t('قتل')}</span>
                     <span>·</span>
                     <span>{formatDuration(r.durationSec)}</span>
                     <span>·</span>
@@ -589,8 +563,8 @@ export const ServersView: React.FC<ServersViewProps> = ({
                 </div>
 
                 <div className="text-left text-[11px] font-mono tabular-nums shrink-0 space-y-0.5">
-                  <div className="text-[#38bdf8]">+{r.gemsEarned} جوهرة</div>
-                  <div className="text-[#f5b935]">+{r.coinsEarned} عملة</div>
+                  <div className="text-[#38bdf8]">+{r.gemsEarned} {t('جوهرة')}</div>
+                  <div className="text-[#f5b935]">+{r.coinsEarned} {t('عملة')}</div>
                 </div>
               </div>
             ))}

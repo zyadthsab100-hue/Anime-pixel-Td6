@@ -26,19 +26,41 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function previousNameChangeAt() {
+      return 'displayNameChangedAt' in existing()
+        ? existing().displayNameChangedAt
+        : 0;
+    }
+
+    function canChangeDisplayName() {
+      return previousNameChangeAt() == 0
+        || request.time.toMillis() >= previousNameChangeAt() + 604800000;
+    }
+
+    function hasValidDisplayNameCooldown() {
+      return incoming().displayName == existing().displayName
+        ? incoming().displayNameChangedAt == previousNameChangeAt()
+        : canChangeDisplayName()
+          && incoming().displayNameChangedAt >= previousNameChangeAt()
+          && incoming().displayNameChangedAt >= request.time.toMillis() - 300000;
+    }
+
     function isValidPlayerSave(data, userId) {
       return data.keys().hasAll([
-          'uid', 'displayName', 'serverId', 'gems', 'coins', 'rerolls',
+          'uid', 'displayName', 'displayNameChangedAt', 'serverId', 'gems', 'coins', 'rerolls',
           'soulShards', 'pityCount', 'totalSummons', 'totalWins', 'bestWave',
           'teamUnitIds', 'ownedUnits', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'uid', 'displayName', 'serverId', 'gems', 'coins', 'rerolls',
+          'uid', 'displayName', 'displayNameChangedAt', 'serverId', 'gems', 'coins', 'rerolls',
           'soulShards', 'pityCount', 'totalSummons', 'totalWins', 'totalRounds',
           'bestWave', 'teamUnitIds', 'ownedUnits', 'createdAt', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.displayNameChangedAt is number
+        && data.displayNameChangedAt >= 0
+        && data.displayNameChangedAt <= 8640000000000000
         && data.serverId is string && data.serverId.size() >= 1 && data.serverId.size() <= 32 && isValidId(data.serverId)
         && data.gems is number && data.gems >= 0 && data.gems <= 99999999
         && data.coins is number && data.coins >= 0 && data.coins <= 999999999
@@ -107,6 +129,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isValidId(userId) && isOwner(userId)
         && isValidPlayerSave(incoming(), userId)
+        && incoming().displayNameChangedAt == 0
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId) && isOwner(userId)
@@ -114,8 +137,9 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
+        && hasValidDisplayNameCooldown()
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'displayName', 'serverId', 'gems', 'coins', 'rerolls', 'soulShards',
+          'displayName', 'displayNameChangedAt', 'serverId', 'gems', 'coins', 'rerolls', 'soulShards',
           'pityCount', 'totalSummons', 'totalWins', 'totalRounds', 'bestWave',
           'teamUnitIds', 'ownedUnits', 'updatedAt'
         ]);

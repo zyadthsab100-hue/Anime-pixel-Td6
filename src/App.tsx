@@ -9,6 +9,7 @@ import {
   Maximize2,
   Minimize2,
   Server,
+  Settings,
   Smartphone,
   Sparkles,
   Swords,
@@ -21,6 +22,7 @@ import { InstallGate } from './components/InstallGate';
 import { ModesView } from './components/ModesView';
 import { PlayStoreModal } from './components/PlayStoreModal';
 import { ServersView } from './components/ServersView';
+import { SettingsView } from './components/SettingsView';
 import { SummonView } from './components/SummonView';
 import { TitleScreen } from './components/TitleScreen';
 import { UnitsView } from './components/UnitsView';
@@ -48,11 +50,13 @@ import {
   createInitialPlayerSave,
   formatCountdownMs,
   getLevelUpCost,
+  getNameChangeCooldownRemaining,
   getStarAscensionCost,
   rollSingleSummon,
   rollTrait,
 } from './game/rules';
 import { sound } from './game/sound';
+import { LanguageToggle, useLanguage } from './i18n';
 import {
   AppScreen,
   BannerState,
@@ -77,6 +81,8 @@ function loadLocalSave(): PlayerSave {
       if (parsed && parsed.ownedUnits && Array.isArray(parsed.teamUnitIds)) {
         return {
           ...parsed,
+          displayNameChangedAt:
+            Number.isFinite(parsed.displayNameChangedAt) ? parsed.displayNameChangedAt : 0,
           totalRounds: typeof parsed.totalRounds === 'number' ? parsed.totalRounds : 0,
         };
       }
@@ -150,6 +156,8 @@ function mergePlayerSaves(
   const isSameUser = local.uid === uid;
   const isGuestUpgrade = local.uid.startsWith('guest_');
   const localNewer = (local.updatedAt || 0) > (cloud.updatedAt || 0);
+  const localNameNewer =
+    (local.displayNameChangedAt ?? 0) > (cloud.displayNameChangedAt ?? 0);
 
   if (!isSameUser && !isGuestUpgrade) {
     return { merged: cloud, shouldPushCloud: false };
@@ -175,7 +183,9 @@ function mergePlayerSaves(
 
   const merged: PlayerSave = {
     uid,
-    displayName: (cloud.displayName || fallbackName || local.displayName || 'لاعب').slice(0, 40),
+    displayName:
+      (localNameNewer ? local.displayName : cloud.displayName || fallbackName || local.displayName || 'لاعب').slice(0, 40),
+    displayNameChangedAt: Math.max(local.displayNameChangedAt ?? 0, cloud.displayNameChangedAt ?? 0),
     serverId: pickNewer ? local.serverId : cloud.serverId,
     gems: pickNewer ? Math.max(local.gems, cloud.gems) : cloud.gems,
     coins: pickNewer ? Math.max(local.coins, cloud.coins) : cloud.coins,
@@ -194,11 +204,13 @@ function mergePlayerSaves(
 
   return {
     merged,
-    shouldPushCloud: Boolean(localNewer || hadExtraLocalUnit || hadHigherProgress),
+    shouldPushCloud: Boolean(localNewer || localNameNewer || hadExtraLocalUnit || hadHigherProgress),
   };
 }
 
 export default function App() {
+  const { t } = useLanguage();
+
   const [screen, setScreen] = useState<AppScreen>(() => {
     if (typeof window !== 'undefined' && window.location.search.includes('autostart=1')) {
       return 'modes';
@@ -358,7 +370,7 @@ export default function App() {
     const unsub = subscribeAuth(async (user) => {
       if (user) {
         setIsSignedIn(true);
-        setAuthEmail(user.email || user.displayName || 'مستخدم');
+        setAuthEmail(user.email || user.displayName || t('مستخدم'));
         try {
           const [cloudSave, cloudRounds] = await Promise.all([
             loadPlayerFromCloud(user.uid).catch(() => null),
@@ -421,8 +433,8 @@ export default function App() {
 
           showToast(
             mergedRounds.length > 0
-              ? `تم استعادة حسابك و${mergedRounds.length} جولة محفوظة تلقائياً`
-              : 'تم تسجيل دخولك الدائم وحفظ بياناتك في السحابة'
+              ? t(`تم استعادة حسابك و${mergedRounds.length} جولة محفوظة تلقائياً`)
+              : t('تم تسجيل دخولك الدائم وحفظ بياناتك في السحابة')
           );
         } catch {
           // Non-fatal; local save stays active
@@ -535,7 +547,7 @@ export default function App() {
           } else if (payload.type === 'banner:rotated' && payload.banner) {
             setBanner(payload.banner);
             setRemainingMs(payload.banner.remainingMs);
-            showToast(`تجدد البانر! متاح الآن: ${payload.banner.bannerNameAr}`);
+            showToast(t(`تجدد البانر! متاح الآن: ${payload.banner.bannerNameAr}`));
           }
         } catch {
           // ignore invalid packets
@@ -660,13 +672,13 @@ export default function App() {
       let nextTeam: string[];
       if (exists) {
         if (prev.teamUnitIds.length <= 1) {
-          showToast('يجب إبقاء بطل واحد على الأقل في الفريق');
+          showToast(t('يجب إبقاء بطل واحد على الأقل في الفريق'));
           return prev;
         }
         nextTeam = prev.teamUnitIds.filter((id) => id !== unitId);
       } else {
         if (prev.teamUnitIds.length >= MAX_TEAM_SIZE) {
-          showToast(`الحد الأقصى للفريق هو ${MAX_TEAM_SIZE} شخصيات`);
+          showToast(t(`الحد الأقصى للفريق هو ${MAX_TEAM_SIZE} شخصيات`));
           return prev;
         }
         nextTeam = [...prev.teamUnitIds, unitId];
@@ -722,7 +734,7 @@ export default function App() {
         },
         updatedAt: Date.now(),
       };
-      showToast(`تم رفع نجوم ${UNIT_MAP[unitId]?.nameAr || ''} إلى ★${owned.stars + 1}!`);
+      showToast(t(`تم رفع نجوم ${UNIT_MAP[unitId]?.nameAr || ''} إلى ★${owned.stars + 1}!`));
       syncLeaderboard(next, activeMode);
       return next;
     });
@@ -734,7 +746,7 @@ export default function App() {
       if (!owned || prev.rerolls < 1) return prev;
       const newTrait = rollTrait();
       sound.playSummon(newTrait.rarity === 'mythic' ? 'mythic' : newTrait.rarity === 'legendary' ? 'legendary' : 'rare');
-      showToast(`حصلت على سمة: ${newTrait.nameAr} (${newTrait.descAr})`);
+      showToast(t(`حصلت على سمة: ${newTrait.nameAr} (${newTrait.descAr})`));
       const next: PlayerSave = {
         ...prev,
         rerolls: prev.rerolls - 1,
@@ -759,7 +771,7 @@ export default function App() {
 
       const targetDef = UNIT_MAP[targetId];
       sound.playSummon(targetDef.rarity);
-      showToast(`تم فتح التحول كشخصية مستقلة: ${targetDef.nameAr}!`);
+      showToast(t(`تم فتح التحول كشخصية مستقلة: ${targetDef.nameAr}!`));
       const next: PlayerSave = {
         ...prev,
         coins: prev.coins - def.transformCost.coins,
@@ -797,21 +809,35 @@ export default function App() {
         })
       );
     }
-    showToast('تم الانتقال إلى السيرفر بنجاح');
+    showToast(t('تم الانتقال إلى السيرفر بنجاح'));
   };
 
   const handleChangeDisplayName = (name: string) => {
+    const trimmedName = name.trim().slice(0, 32);
+    if (!trimmedName || trimmedName === save.displayName) return;
+    if (getNameChangeCooldownRemaining(save.displayNameChangedAt ?? 0) > 0) {
+      showToast(t('يمكنك تغيير اسمك مرة واحدة كل 7 أيام.'));
+      return;
+    }
+
+    const changedAt = Date.now();
     setSave((prev) => {
-      const next = { ...prev, displayName: name, updatedAt: Date.now() };
+      if (getNameChangeCooldownRemaining(prev.displayNameChangedAt ?? 0) > 0) return prev;
+      const next = {
+        ...prev,
+        displayName: trimmedName,
+        displayNameChangedAt: changedAt,
+        updatedAt: changedAt,
+      };
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         wsRef.current.send(
-          JSON.stringify({ type: 'server:join', serverId: next.serverId, displayName: name })
+          JSON.stringify({ type: 'server:join', serverId: next.serverId, displayName: trimmedName })
         );
       }
       syncLeaderboard(next, activeMode, true);
       return next;
     });
-    showToast(`تم تحديث الاسم إلى ${name}`);
+    showToast(t(`تم تحديث الاسم إلى ${trimmedName}`));
   };
 
   const handleSendMessage = (text: string) => {
@@ -877,7 +903,7 @@ export default function App() {
     try {
       await signInWithGoogle();
     } catch {
-      showToast('تعذّر إكمال تسجيل الدخول حالياً');
+      showToast(t('تعذّر إكمال تسجيل الدخول حالياً'));
     }
   };
 
@@ -935,27 +961,28 @@ export default function App() {
   }
 
   const navItems: { id: AppScreen; label: string; icon: React.ReactNode }[] = [
-    { id: 'modes', label: 'المودات', icon: <Swords className="w-4 h-4" /> },
-    { id: 'summon', label: 'Summon', icon: <Sparkles className="w-4 h-4" /> },
-    { id: 'units', label: 'الترقيات', icon: <Zap className="w-4 h-4" /> },
-    { id: 'index', label: 'الدليل', icon: <BookOpen className="w-4 h-4" /> },
-    { id: 'servers', label: 'السيرفرات', icon: <Server className="w-4 h-4" /> },
+    { id: 'modes', label: t('المودات'), icon: <Swords className="w-4 h-4" /> },
+    { id: 'summon', label: t('الاستدعاء'), icon: <Sparkles className="w-4 h-4" /> },
+    { id: 'units', label: t('الترقيات'), icon: <Zap className="w-4 h-4" /> },
+    { id: 'index', label: t('الدليل'), icon: <BookOpen className="w-4 h-4" /> },
+    { id: 'servers', label: t('السيرفرات'), icon: <Server className="w-4 h-4" /> },
+    { id: 'settings', label: t('الإعدادات'), icon: <Settings className="w-4 h-4" /> },
   ];
 
   return (
     <div className="min-h-screen bg-[#0b1020] text-[#f1f5f9] flex flex-col">
       {/* Clean Single-Row Top Bar */}
       <header className="sticky top-0 z-30 bg-[#10182d] border-b-2 border-[#2c3b62]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-screen-2xl mx-auto w-full px-4 sm:px-6 min-h-16 py-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setScreen('title')}
             className="text-base sm:text-lg font-black text-white whitespace-nowrap shrink-0 cursor-pointer"
           >
-            أنمي بيكسل <span className="text-[#f5b935]">TD</span>
+            {t('أنمي بيكسل')} <span className="text-[#f5b935]">TD</span>
           </button>
 
-          <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
+          <nav className="order-3 w-full xl:order-none xl:w-auto flex flex-wrap items-center justify-center xl:justify-start gap-1 sm:gap-2">
             {navItems.map((item) => {
               const active = screen === item.id;
               return (
@@ -977,6 +1004,7 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0 text-xs font-bold tabular-nums">
+            <LanguageToggle />
             <span className="hidden lg:inline-flex items-center gap-1 text-[#38bdf8]">
               <Gem className="w-3.5 h-3.5" />
               {save.gems.toLocaleString('en-US')}
@@ -989,7 +1017,7 @@ export default function App() {
               type="button"
               onClick={() => setScreen('summon')}
               className="hidden md:inline text-slate-300 hover:text-white font-mono whitespace-nowrap cursor-pointer"
-              title="وقت تجدد بانر الاستدعاء"
+              title={t('وقت تجدد بانر الاستدعاء')}
               dir="ltr"
             >
               {formatCountdownMs(remainingMs)}
@@ -998,18 +1026,18 @@ export default function App() {
               type="button"
               onClick={() => setShowPlayStore(true)}
               className="anime-btn bg-[#16213e] border border-[#10b981]/70 text-[#6ee7b7] px-2.5 py-1.5 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-              title="تثبيت اللعبة على الهاتف"
-              aria-label="تثبيت اللعبة على الهاتف"
+              title={t('تثبيت اللعبة على الهاتف')}
+              aria-label={t('تثبيت اللعبة على الهاتف')}
             >
               <Smartphone className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">تثبيت</span>
+              <span className="hidden sm:inline">{t('تثبيت')}</span>
             </button>
             <button
               type="button"
               onClick={pwa.toggleFullscreen}
               className="anime-btn bg-[#16213e] border border-[#38bdf8]/70 text-[#38bdf8] p-1.5 cursor-pointer"
-              title={pwa.isFullscreen ? 'إنهاء ملء الشاشة' : 'وضع ملء الشاشة الأفقي'}
-              aria-label={pwa.isFullscreen ? 'إنهاء ملء الشاشة' : 'تفعيل ملء الشاشة الأفقي'}
+              title={t(pwa.isFullscreen ? 'إنهاء ملء الشاشة' : 'وضع ملء الشاشة الأفقي')}
+              aria-label={t(pwa.isFullscreen ? 'إنهاء ملء الشاشة' : 'تفعيل ملء الشاشة الأفقي')}
             >
               {pwa.isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
@@ -1018,7 +1046,7 @@ export default function App() {
                 type="button"
                 onClick={() => signOutGoogle()}
                 className="hidden md:inline-flex items-center gap-1 text-emerald-300 hover:text-white cursor-pointer whitespace-nowrap"
-                title={authEmail ? `محفوظ دائماً (${authEmail}) — اضغط للخروج` : 'خروج'}
+                title={authEmail ? `Saved (${authEmail}) — ${t('خروج')}` : t('خروج')}
               >
                 <CloudCheck className="w-4 h-4" />
                 <LogOut className="w-3.5 h-3.5" />
@@ -1031,7 +1059,7 @@ export default function App() {
                   className="hidden md:inline-flex anime-btn bg-[#38bdf8] text-[#090d1a] px-3 py-1.5 font-black items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span>دخول</span>
+                  <span>{t('دخول')}</span>
                 </button>
               )
             )}
@@ -1042,7 +1070,7 @@ export default function App() {
       {!pwa.isOnline && (
         <div className="bg-[#450a0a] border-b border-[#ef4444]/60 px-4 py-1.5 text-center text-xs font-bold text-[#fecaca] flex items-center justify-center gap-2">
           <WifiOff className="w-3.5 h-3.5" />
-          <span>لا يوجد اتصال بالإنترنت — اللعب مستمر محلياً وسيُحفظ تلقائياً عند العودة</span>
+          <span>{t('لا يوجد اتصال بالإنترنت — اللعب مستمر محلياً وسيُحفظ تلقائياً عند العودة')}</span>
         </div>
       )}
 
@@ -1066,7 +1094,7 @@ export default function App() {
       </div>
 
       {/* Main Content Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 max-w-screen-2xl w-full mx-auto px-4 sm:px-6 py-6">
         {screen === 'modes' && (
           <ModesView
             onSelectMode={(modeId) => {
@@ -1119,9 +1147,7 @@ export default function App() {
             servers={servers}
             activeServerId={save.serverId}
             wsConnected={wsConnected}
-            displayName={save.displayName}
             currentUid={save.uid}
-            onChangeDisplayName={handleChangeDisplayName}
             onJoinServer={handleJoinServer}
             messages={messages}
             onSendMessage={handleSendMessage}
@@ -1133,6 +1159,14 @@ export default function App() {
             authEmail={authEmail}
             cloudSyncState={cloudSyncState}
             onSignIn={handleSignIn}
+          />
+        )}
+
+        {screen === 'settings' && (
+          <SettingsView
+            displayName={save.displayName}
+            displayNameChangedAt={save.displayNameChangedAt ?? 0}
+            onChangeDisplayName={handleChangeDisplayName}
           />
         )}
       </main>
