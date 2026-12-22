@@ -39,12 +39,14 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Configure landscape fullscreen & app icon
+      - name: Configure landscape immersive fullscreen
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ] && ! grep -q "screenOrientation" "$MANIFEST"; then
             sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/' "$MANIFEST"
           fi
+          mkdir -p android/app/src/main/java/com/animepixel/td
+          cp scripts/android/MainActivity.java android/app/src/main/java/com/animepixel/td/MainActivity.java
 
       - name: Build debug APK
         working-directory: android
