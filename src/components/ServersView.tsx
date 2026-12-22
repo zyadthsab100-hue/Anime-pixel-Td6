@@ -33,7 +33,7 @@ interface ServersViewProps {
   rounds: RoundRecord[];
   isSignedIn: boolean;
   authEmail?: string | null;
-  cloudSyncState?: 'idle' | 'saving' | 'saved';
+  cloudSyncState?: 'idle' | 'local-only' | 'saving' | 'saved';
   onSignIn: () => void;
 }
 
@@ -152,7 +152,11 @@ export const ServersView: React.FC<ServersViewProps> = ({
             <div className="text-xs font-bold text-emerald-300 bg-[#0d2420] border border-emerald-500/60 px-3 py-2 inline-flex items-center gap-2">
               <Cloud className="w-4 h-4 shrink-0" />
               <span>
-                {cloudSyncState === 'saving' ? 'جاري المزامنة...' : 'حسابك محفوظ للأبد'}
+                {cloudSyncState === 'saving'
+                  ? 'جاري المزامنة...'
+                  : cloudSyncState === 'saved'
+                    ? 'حسابك محفوظ في السحابة'
+                    : 'الحفظ المحلي نشط'}
                 {authEmail ? ` · ${authEmail}` : ''}
               </span>
             </div>
@@ -173,14 +177,14 @@ export const ServersView: React.FC<ServersViewProps> = ({
       {!isSignedIn && (
         <div className="bg-[#101c33] border border-[#38bdf8]/50 px-4 py-3 text-xs sm:text-sm text-sky-100 flex flex-wrap items-center justify-between gap-3">
           <span>
-            سجّل دخولك مرة واحدة فقط بحساب Google — تبقى جلستك وأبطالك وكل جولاتك محفوظة للأبد تلقائياً بدون الحاجة لتسجيل الدخول مجدداً.
+            سجّل من الشاشة الرئيسية بالبريد وكلمة المرور أو بحساب Google لمزامنة تقدمك بين أجهزتك.
           </span>
           <button
             type="button"
             onClick={onSignIn}
             className="text-[#f5b935] font-black underline underline-offset-4 cursor-pointer whitespace-nowrap"
           >
-            دخول بحساب Google
+            خيارات تسجيل الدخول
           </button>
         </div>
       )}
@@ -520,9 +524,9 @@ export const ServersView: React.FC<ServersViewProps> = ({
               <span>سجل الجولات المحفوظة</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              {isSignedIn
-                ? 'كل جولة تلعبها محفوظة تلقائياً في حسابك على السحابة للأبد.'
-                : 'الجولات محفوظة على هذا الجهاز — سجّل دخولك بحساب Google لحفظها للأبد على كل أجهزتك.'}
+              {isSignedIn && cloudSyncState === 'saved'
+                ? 'كل جولة تلعبها محفوظة تلقائياً في حسابك على السحابة.'
+                : 'الجولات محفوظة على هذا الجهاز — سجّل الدخول بحسابك لمزامنتها بين أجهزتك.'}
             </p>
           </div>
 

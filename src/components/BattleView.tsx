@@ -109,7 +109,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
   return (
     <div className="relative w-full h-screen flex flex-col bg-[#090e1c] overflow-hidden select-none">
       {/* Top Compact Battle HUD Strip */}
-      <div className="z-20 bg-[#10182d] border-b-2 border-[#2c3b62] px-4 py-2 flex flex-wrap items-center justify-between gap-3">
+      <div className="battle-hud z-20 bg-[#10182d] border-b-2 border-[#2c3b62] px-4 py-2 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"

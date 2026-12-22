@@ -29,6 +29,7 @@ import {
   loadRoundsFromCloud,
   savePlayerToCloud,
   saveRoundToCloud,
+  signInWithEmail,
   signInWithGoogle,
   signOutGoogle,
   subscribeAuth,
@@ -64,19 +65,33 @@ import {
 } from './game/types';
 
 const STORAGE_KEY = 'anime_pixel_td_save_v1';
+const STORAGE_BACKUP_KEY = 'anime_pixel_td_save_backup_v1';
 const ROUNDS_STORAGE_KEY = 'anime_pixel_td_rounds_v1';
+
+function parseLocalSave(raw: string | null): PlayerSave | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as PlayerSave;
+    if (parsed && parsed.ownedUnits && Array.isArray(parsed.teamUnitIds)) {
+      return {
+        ...parsed,
+        totalRounds: typeof parsed.totalRounds === 'number' ? parsed.totalRounds : 0,
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 function loadLocalSave(): PlayerSave {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as PlayerSave;
-      if (parsed && parsed.ownedUnits && Array.isArray(parsed.teamUnitIds)) {
-        return {
-          ...parsed,
-          totalRounds: typeof parsed.totalRounds === 'number' ? parsed.totalRounds : 0,
-        };
-      }
+    const parsed = parseLocalSave(localStorage.getItem(STORAGE_KEY));
+    if (parsed) return parsed;
+    const backup = parseLocalSave(localStorage.getItem(STORAGE_BACKUP_KEY));
+    if (backup) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(backup));
+      return backup;
     }
   } catch {
     // Ignore corrupt local save
@@ -218,7 +233,7 @@ export default function App() {
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [authEmail, setAuthEmail] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [cloudSyncState, setCloudSyncState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [cloudSyncState, setCloudSyncState] = useState<'idle' | 'local-only' | 'saving' | 'saved'>('idle');
   const [toast, setToast] = useState<string | null>(null);
 
   const pwa = usePWAStatus();
@@ -247,11 +262,27 @@ export default function App() {
   // Persist save locally on every update
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
-    } catch {
-      // Ignore storage quota errors
+      const serialized = JSON.stringify(save);
+      localStorage.setItem(STORAGE_KEY, serialized);
+      try {
+        localStorage.setItem(STORAGE_BACKUP_KEY, serialized);
+      } catch (error) {
+        console.warn('Unable to update the local save backup:', error);
+      }
+    } catch (error) {
+      console.error('Unable to persist the local player save:', error);
+      showToast('تعذّر حفظ التقدم على الجهاز. تأكد من توفر مساحة تخزين.');
     }
-  }, [save]);
+  }, [save, showToast]);
+
+  useEffect(() => {
+    if (!navigator.storage?.persist) return;
+    navigator.storage.persist().then((persisted) => {
+      if (!persisted) console.warn('Persistent browser storage was not granted.');
+    }).catch((error: unknown) => {
+      console.warn('Unable to request persistent browser storage:', error);
+    });
+  }, []);
 
   // Persist match history locally on every update
   useEffect(() => {
@@ -401,24 +432,30 @@ export default function App() {
           setSave(finalSave);
           setRounds(mergedRounds);
 
-          if (shouldPush || !cloudSave) {
-            setCloudSyncState('saving');
-            await savePlayerToCloud(finalSave, activeMode);
-            setCloudSyncState('saved');
-          } else {
-            setCloudSyncState('saved');
-            // Still ensure server leaderboard mirrors cloud profile
-            syncLeaderboard(finalSave, activeMode, false);
-          }
+          if (user.emailVerified) {
+            if (shouldPush || !cloudSave) {
+              setCloudSyncState('saving');
+              await savePlayerToCloud(finalSave, activeMode);
+              setCloudSyncState('saved');
+            } else {
+              setCloudSyncState('saved');
+              // Still ensure server leaderboard mirrors cloud profile
+              syncLeaderboard(finalSave, activeMode, false);
+            }
 
-          if (pendingUploadRounds.length > 0) {
-            Promise.allSettled(pendingUploadRounds.map((r) => saveRoundToCloud(user.uid, r))).catch(() => {});
+            if (pendingUploadRounds.length > 0) {
+              Promise.allSettled(pendingUploadRounds.map((r) => saveRoundToCloud(user.uid, r))).catch(() => {});
+            }
+          } else {
+            setCloudSyncState('local-only');
           }
 
           showToast(
-            mergedRounds.length > 0
-              ? `تم استعادة حسابك و${mergedRounds.length} جولة محفوظة تلقائياً`
-              : 'تم تسجيل دخولك الدائم وحفظ بياناتك في السحابة'
+            !user.emailVerified
+              ? 'تم تسجيل الدخول؛ تقدمك محفوظ على الجهاز. تحقّق من بريدك لتفعيل المزامنة السحابية.'
+              : mergedRounds.length > 0
+                ? `تم استعادة حسابك و${mergedRounds.length} جولة محفوظة تلقائياً`
+                : 'تم تسجيل دخولك الدائم وحفظ بياناتك في السحابة'
           );
         } catch {
           // Non-fatal; local save stays active
@@ -882,7 +919,10 @@ export default function App() {
       <TitleScreen
         onStart={() => setScreen('modes')}
         onOpenSummon={() => setScreen('summon')}
-        onSignIn={() => signInWithGoogle()}
+        onSignIn={(email, password, createAccount) =>
+          signInWithEmail(email, password, createAccount)
+        }
+        onSignInWithGoogle={handleSignIn}
         authReady={authReady}
         isSignedIn={isSignedIn}
         authEmail={authEmail}
@@ -1096,7 +1136,7 @@ export default function App() {
             isSignedIn={isSignedIn}
             authEmail={authEmail}
             cloudSyncState={cloudSyncState}
-            onSignIn={handleSignIn}
+            onSignIn={() => setScreen('title')}
           />
         )}
       </main>

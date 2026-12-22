@@ -3,10 +3,13 @@ import {
   GoogleAuthProvider,
   User,
   browserLocalPersistence,
+  createUserWithEmailAndPassword,
   getAuth,
   indexedDBLocalPersistence,
   onAuthStateChanged,
+  sendEmailVerification,
   setPersistence,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
 } from 'firebase/auth';
@@ -137,6 +140,16 @@ export async function signInWithGoogle(): Promise<User | null> {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   const result = await signInWithPopup(auth, provider);
+  return result.user;
+}
+
+export async function signInWithEmail(email: string, password: string, createAccount: boolean): Promise<User> {
+  await authPersistenceReady;
+  const normalizedEmail = email.trim();
+  const result = createAccount
+    ? await createUserWithEmailAndPassword(auth, normalizedEmail, password)
+    : await signInWithEmailAndPassword(auth, normalizedEmail, password);
+  if (createAccount) await sendEmailVerification(result.user);
   return result.user;
 }
 

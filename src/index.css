@@ -26,6 +26,10 @@ html, body, #root {
   color: #f1f5f9;
 }
 
+body {
+  min-height: 100dvh;
+}
+
 .font-pixel {
   font-family: "Silkscreen", "JetBrains Mono", monospace;
 }
@@ -127,8 +131,10 @@ html, body, #root {
 /* Compact layout helpers for short landscape phone viewports (e.g. 844x390) */
 @media (max-height: 520px) {
   .title-shell {
-    padding-top: 0.6rem !important;
-    padding-bottom: 0.6rem !important;
+    padding-top: max(0.75rem, calc(env(safe-area-inset-top) + 0.5rem)) !important;
+    padding-right: max(1rem, calc(env(safe-area-inset-right) + 0.5rem)) !important;
+    padding-bottom: max(0.75rem, calc(env(safe-area-inset-bottom) + 0.5rem)) !important;
+    padding-left: max(1rem, calc(env(safe-area-inset-left) + 0.5rem)) !important;
   }
   .title-crest {
     width: 3.75rem !important;
@@ -160,6 +166,26 @@ html, body, #root {
   .title-footer {
     font-size: 0.7rem !important;
   }
+}
+
+.title-shell {
+  padding-top: max(0.75rem, calc(env(safe-area-inset-top) + 0.5rem));
+  padding-right: max(1rem, calc(env(safe-area-inset-right) + 0.5rem));
+  padding-bottom: max(0.75rem, calc(env(safe-area-inset-bottom) + 0.5rem));
+  padding-left: max(1rem, calc(env(safe-area-inset-left) + 0.5rem));
+}
+
+.title-shell > .fixed {
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
+}
+
+.battle-hud {
+  padding-top: max(0.5rem, calc(env(safe-area-inset-top) + 0.25rem));
+  padding-right: max(1rem, calc(env(safe-area-inset-right) + 0.25rem));
+  padding-left: max(1rem, calc(env(safe-area-inset-left) + 0.25rem));
 }
 
 
